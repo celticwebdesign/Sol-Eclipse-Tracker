@@ -21,6 +21,12 @@
     <div id="banner" class="banner" hidden></div>
   </header>
 
+  <nav class="tabs" role="tablist" aria-label="Which eclipses to show">
+    <button role="tab" data-mode="both" aria-selected="true">Both</button>
+    <button role="tab" data-mode="solar" aria-selected="false" tabindex="-1"><span class="solar-ico">☀</span> Solar eclipses</button>
+    <button role="tab" data-mode="lunar" aria-selected="false" tabindex="-1"><span class="lunar-ico">☾</span> Lunar eclipses</button>
+  </nav>
+
   <section class="controls" aria-label="Time controls">
     <button id="btn-reverse" title="Run backwards" aria-label="Run backwards">◀</button>
     <button id="btn-play" class="primary" title="Play / pause (space)" aria-label="Play or pause">⏸</button>
@@ -57,33 +63,33 @@
           <button data-view="earth">Earth</button>
           <button data-view="moon">Moon</button>
           <label class="check"><input id="lock" type="checkbox" checked /> Keep Sun on the right</label>
-          <label class="check"><input id="show-path" type="checkbox" checked /> Eclipse path</label>
+          <label class="check only-solar"><input id="show-path" type="checkbox" checked /> Eclipse path</label>
         </div>
       </div>
       <div id="three" class="three">
         <div id="labels" class="labels"></div>
         <div class="legend">
-          <div><i class="sw solar"></i> Moon's shadow</div>
-          <div><i class="sw lunar"></i> Earth's shadow</div>
+          <div class="only-solar"><i class="sw solar"></i> Moon's shadow</div>
+          <div class="only-lunar"><i class="sw lunar"></i> Earth's shadow</div>
           <div><i class="sw above"></i> Moon's orbit above / <i class="sw below"></i> below Earth's orbital plane</div>
-          <div><i class="sw path-centre"></i> Eclipse path centre, <i class="sw path-limits"></i> total/annular limits, <i class="sw path-partial"></i> partial limits</div>
+          <div class="only-solar"><i class="sw path-centre"></i> Eclipse path centre, <i class="sw path-limits"></i> total/annular limits, <i class="sw path-partial"></i> partial limits</div>
           <div class="note">Earth and Moon: true sizes, distances and shadow widths. Sun: much closer and smaller than real. Drag to rotate, scroll to zoom.</div>
         </div>
       </div>
     </section>
 
     <aside class="side">
-      <section class="card">
+      <section class="card only-solar">
         <div class="card-head"><h2>Moon's shadow at Earth</h2><span class="tag">true scale</span></div>
         <canvas id="panel-solar" class="panel"></canvas>
         <p id="cap-solar" class="caption"></p>
       </section>
-      <section class="card">
+      <section class="card only-lunar">
         <div class="card-head"><h2>Earth's shadow at the Moon</h2><span class="tag">true scale</span></div>
         <canvas id="panel-lunar" class="panel"></canvas>
         <p id="cap-lunar" class="caption"></p>
       </section>
-      <p class="hint">Both views look straight down the shadow, with north up. Scroll on them to zoom. Around a solar eclipse, the red line is the centre of its path, yellow lines bound totality (or annularity), and dashed lines bound where it is partial.</p>
+      <p class="hint">Both views look straight down the shadow, with north up. Scroll on them to zoom.<span class="only-solar"> Around a solar eclipse, the red line is the centre of its path, yellow lines bound totality (or annularity), and dashed lines bound where it is partial.</span></p>
     </aside>
 
     <section class="card chart-card">
@@ -93,8 +99,8 @@
       </div>
       <canvas id="chart" class="chart"></canvas>
       <div class="legend-inline">
-        <span><i class="sw solar"></i> Moon's shadow → Earth (new moons)</span>
-        <span><i class="sw lunar"></i> Earth's shadow → Moon (full moons)</span>
+        <span class="only-solar"><i class="sw solar"></i> Moon's shadow → Earth (new moons)</span>
+        <span class="only-lunar"><i class="sw lunar"></i> Earth's shadow → Moon (full moons)</span>
       </div>
     </section>
 
@@ -111,7 +117,7 @@
     <section class="card timeline-card">
       <div class="card-head">
         <h2>Timeline</h2>
-        <span class="sub">Solar eclipses above the line, lunar below. Taller marks are deeper eclipses. Drag to scrub, scroll to zoom.</span>
+        <span class="sub"><span class="only-both">Solar eclipses above the line, lunar below. Taller marks are deeper eclipses. </span>Drag to scrub, scroll to zoom.</span>
       </div>
       <canvas id="timeline" class="timeline"></canvas>
     </section>

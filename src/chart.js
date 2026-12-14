@@ -18,6 +18,7 @@ export class MissChart {
   constructor(canvas, onSeek) {
     this.canvas = canvas;
     this.spanDays = 60;
+    this.mode = 'both';
     this.onSeek = onSeek;
     this.lastLayout = null;
     canvas.addEventListener('click', (e) => {
@@ -90,7 +91,8 @@ export class MissChart {
     const stepH = Math.max(1, Math.round((this.spanDays * 24) / plotW));
     const hStart = hourIndex(t0);
     const hEnd = hourIndex(t0 + span) + 1;
-    for (const [kind, gap, color] of [['solar', gapSolar, COLORS.solar], ['lunar', gapLunar, COLORS.lunar]]) {
+    const series = [['solar', gapSolar, COLORS.solar], ['lunar', gapLunar, COLORS.lunar]].filter(([k]) => this.mode === 'both' || this.mode === k);
+    for (const [kind, gap, color] of series) {
       g.strokeStyle = color;
       g.lineWidth = 1.6;
       g.beginPath();
@@ -123,8 +125,8 @@ export class MissChart {
 
     // Current values.
     const nowGap = (kind, fn) => (state[kind].facing ? fn(state[kind]) : null);
-    const sg = nowGap('solar', gapSolar);
-    const lg = nowGap('lunar', gapLunar);
+    const sg = this.mode === 'lunar' ? null : nowGap('solar', gapSolar);
+    const lg = this.mode === 'solar' ? null : nowGap('lunar', gapLunar);
     for (const [val, color] of [[sg, COLORS.solar], [lg, COLORS.lunar]]) {
       if (val === null || val > Y_MAX_KM) continue;
       g.fillStyle = color;

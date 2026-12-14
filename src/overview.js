@@ -205,6 +205,13 @@ export class Overview {
     this.earth.material.needsUpdate = true;
   }
 
+  /** Tabs: show both shadows, only the Moon's (solar) or only Earth's (lunar). */
+  setMode(mode) {
+    const solar = mode !== 'lunar', lunar = mode !== 'solar';
+    this.moonUmbra.mesh.visible = this.moonPenumbra.mesh.visible = solar;
+    this.earthUmbra.mesh.visible = this.earthPenumbra.mesh.visible = lunar;
+  }
+
   /** Show a solar eclipse ground track on the globe (null to clear). Lines ride with Earth's spin. */
   setEclipsePath(ep) {
     if (this.pathGroup) {

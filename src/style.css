@@ -31,6 +31,14 @@ button:focus-visible, select:focus-visible, input:focus-visible { outline: 2px s
 .banner { flex-basis: 100%; padding: 8px 14px; border-radius: 8px; font-weight: 600; background: #3a1c0c; border: 1px solid var(--solar); color: #ffd2b0; }
 .banner.lunar { background: #0c1d3a; border-color: var(--lunar); color: #cfe2ff; }
 
+.tabs { display: flex; gap: 4px; padding: 0 20px; border-bottom: 1px solid var(--line); }
+.tabs [role="tab"] { background: none; border: 0; border-bottom: 2px solid transparent; border-radius: 0; padding: 8px 14px; color: var(--muted); font-weight: 600; }
+.tabs [role="tab"]:hover { color: var(--text); background: none; }
+.tabs [role="tab"][aria-selected="true"] { color: var(--text); border-bottom-color: var(--accent); }
+body[data-mode="solar"] .tabs [aria-selected="true"] { border-bottom-color: var(--solar); }
+body[data-mode="lunar"] .tabs [aria-selected="true"] { border-bottom-color: var(--lunar); }
+body[data-mode="solar"] .only-lunar, body[data-mode="lunar"] .only-solar { display: none !important; }
+body:not([data-mode="both"]) .only-both { display: none; }
 .controls { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 8px 20px 12px; position: sticky; top: 0; z-index: 10; background: rgba(5,7,13,0.92); backdrop-filter: blur(6px); border-bottom: 1px solid var(--line); }
 .controls label { display: inline-flex; align-items: center; gap: 6px; color: var(--muted); }
 .check { gap: 6px; color: var(--muted); display: inline-flex; align-items: center; }

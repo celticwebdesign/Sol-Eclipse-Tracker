@@ -33,6 +33,7 @@ export class ShadowPanel {
   }
 
   draw(state) {
+    if (this.canvas.clientWidth < 20 || this.canvas.clientHeight < 20) return; // hidden (other tab)
     const { g, w, h } = setupCanvas(this.canvas);
     const cx = w / 2;
     const cy = h / 2;

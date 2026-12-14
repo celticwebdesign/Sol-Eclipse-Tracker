@@ -9,6 +9,7 @@ export class Timeline {
     this.canvas = canvas;
     this.onSeek = onSeek;
     this.spanYears = 12;
+    this.mode = 'both';
     this.start = null; // window start (ms); re-centred when the time leaves the window
     this.dragging = false;
     const seek = (e) => {
@@ -59,13 +60,15 @@ export class Timeline {
 
     // Eclipse marks: solar on the top row, lunar on the bottom row; height by kind.
     const kindH = { total: 1, annular: 0.85, partial: 0.6, penumbral: 0.35 };
-    const rowH = (h - 18) / 2;
+    // Both: solar row above the line, lunar below. Single type: one full-height row.
+    const single = this.mode !== 'both';
+    const rowH = single ? h - 20 : (h - 18) / 2;
     for (const e of eclipses) {
       const x = X(e.peak.getTime());
       if (x < -2 || x > w + 2) continue;
       const solar = e.type === 'solar';
       const len = rowH * kindH[e.kind];
-      const yTop = solar ? 2 + (rowH - len) : 2 + rowH;
+      const yTop = single || solar ? 2 + (rowH - len) : 2 + rowH;
       g.fillStyle = solar ? COLORS.solar : COLORS.lunar;
       g.globalAlpha = e.kind === 'total' ? 1 : 0.75;
       g.fillRect(x - 1, yTop, 2.4, len);
@@ -73,6 +76,12 @@ export class Timeline {
     g.globalAlpha = 1;
     g.strokeStyle = 'rgba(140,160,200,0.25)';
     g.beginPath(); g.moveTo(0, 2 + rowH); g.lineTo(w, 2 + rowH); g.stroke();
+    if (single) {
+      g.fillStyle = 'rgba(170,185,215,0.6)';
+      g.textAlign = 'right';
+      g.fillText('Taller = deeper (total > annular > partial > penumbral)', w - 6, 12);
+      g.textAlign = 'left';
+    }
 
     // Now cursor.
     const nx = X(now);

@@ -25,8 +25,14 @@ const sim = {
   dir: 1,
 };
 
+// ---------- Which eclipses to show: 'both' | 'solar' | 'lunar' ----------
+const MODES = ['both', 'solar', 'lunar'];
+let mode = MODES.includes(params.get('show')) ? params.get('show') : 'both';
+
 // ---------- Eclipse catalogue ----------
 let catalogue = [];
+let shown = []; // catalogue filtered by the current tab
+let shownPathKey = null;
 let listDirty = true;
 let listAnchor = '';
 function setCatalogue(list) {
@@ -37,13 +43,23 @@ function setCatalogue(list) {
     seen.add(k);
     return true;
   }).sort((a, b) => a.peak - b.peak);
+  refilter();
+}
+function refilter() {
+  shown = mode === 'both' ? catalogue : catalogue.filter((e) => e.type === mode);
   listDirty = true;
 }
 const nowYear = new Date(sim.ms).getUTCFullYear();
 setCatalogue(eclipsesBetween(new Date(Date.UTC(nowYear - 1, 0, 1)), new Date(Date.UTC(nowYear + 4, 0, 1))));
 $('cat-status').textContent = 'loading 1950–2100…';
 buildCatalogueAsync(CATALOGUE_FROM, CATALOGUE_TO, (partial) => setCatalogue([...catalogue, ...partial]))
-  .then(() => { $('cat-status').textContent = `${catalogue.length} eclipses, 1950–2100`; });
+  .then(() => { catalogueDone = true; updateCatStatus(); });
+let catalogueDone = false;
+function updateCatStatus() {
+  if (!catalogueDone) return;
+  const what = mode === 'both' ? 'eclipses' : `${mode} eclipses`;
+  $('cat-status').textContent = `${shown.length} ${what}, 1950–2100`;
+}
 
 /** Time window during which an eclipse is "in progress" somewhere. */
 function windowOf(e) {
@@ -52,11 +68,11 @@ function windowOf(e) {
   return [e.peak.getTime() - half, e.peak.getTime() + half];
 }
 
-function nextEclipseIndex(ms) {
-  let lo = 0, hi = catalogue.length;
+function nextEclipseIndex(ms, list = shown) {
+  let lo = 0, hi = list.length;
   while (lo < hi) {
     const mid = (lo + hi) >> 1;
-    if (catalogue[mid].peak.getTime() <= ms) lo = mid + 1; else hi = mid;
+    if (list[mid].peak.getTime() <= ms) lo = mid + 1; else hi = mid;
   }
   return lo; // first eclipse with peak > ms
 }
@@ -72,6 +88,36 @@ loadWorld().then(() => overview.setEarthMap()).catch((err) => console.error('Map
 
 document.querySelectorAll('[data-view]').forEach((b) => b.addEventListener('click', () => overview.view(b.dataset.view)));
 $('lock').addEventListener('change', (e) => { overview.lockToSun = e.target.checked; });
+
+// ---------- Tabs ----------
+const tabs = [...document.querySelectorAll('[role="tab"]')];
+function setMode(m, focus = false) {
+  mode = m;
+  document.body.dataset.mode = m;
+  for (const t of tabs) {
+    const on = t.dataset.mode === m;
+    t.setAttribute('aria-selected', String(on));
+    t.tabIndex = on ? 0 : -1;
+    if (on && focus) t.focus();
+  }
+  refilter();
+  updateCatStatus();
+  chart.mode = m;
+  timeline.mode = m;
+  overview.setMode(m);
+  shownPathKey = undefined; // re-evaluate the eclipse path
+  const url = new URL(location.href);
+  if (m === 'both') url.searchParams.delete('show'); else url.searchParams.set('show', m);
+  history.replaceState(null, '', url);
+}
+tabs.forEach((t, i) => {
+  t.addEventListener('click', () => setMode(t.dataset.mode));
+  t.addEventListener('keydown', (e) => {
+    if (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft') return;
+    const j = (i + (e.key === 'ArrowRight' ? 1 : tabs.length - 1)) % tabs.length;
+    setMode(tabs[j].dataset.mode, true);
+  });
+});
 
 // ---------- Controls ----------
 function seek(ms) { sim.ms = ms; updateWhenInput(true); }
@@ -102,11 +148,11 @@ $('btn-reverse').addEventListener('click', () => { sim.dir = -1; setPlaying(true
 $('speed').addEventListener('change', (e) => { sim.speed = Number(e.target.value); });
 $('btn-now').addEventListener('click', () => { sim.ms = Date.now(); sim.dir = 1; setSpeed(1); setPlaying(true); updateWhenInput(true); });
 $('btn-next').addEventListener('click', () => {
-  const e = catalogue[nextEclipseIndex(sim.ms + 6 * HOUR)];
+  const e = shown[nextEclipseIndex(sim.ms + 6 * HOUR)];
   if (e) jumpTo(e);
 });
 $('btn-prev').addEventListener('click', () => {
-  const e = catalogue[nextEclipseIndex(sim.ms - 6 * HOUR) - 1];
+  const e = shown[nextEclipseIndex(sim.ms - 6 * HOUR) - 1];
   if (e) jumpTo(e);
 });
 $('when').addEventListener('change', (e) => {
@@ -114,7 +160,7 @@ $('when').addEventListener('change', (e) => {
   if (Number.isFinite(ms)) { sim.ms = ms; setPlaying(false); }
 });
 $('btn-link').addEventListener('click', async () => {
-  const url = `${location.origin}${location.pathname}?t=${new Date(sim.ms).toISOString().slice(0, 16)}Z`;
+  const url = `${location.origin}${location.pathname}?t=${new Date(sim.ms).toISOString().slice(0, 16)}Z${mode === 'both' ? '' : `&show=${mode}`}`;
   history.replaceState(null, '', url);
   try { await navigator.clipboard.writeText(url); $('btn-link').textContent = 'Copied!'; } catch { $('btn-link').textContent = 'Link in address bar'; }
   setTimeout(() => { $('btn-link').textContent = 'Copy link'; }, 1500);
@@ -148,13 +194,13 @@ const KIND_LABEL = { total: 'Total', annular: 'Annular', partial: 'Partial', pen
 
 function renderList() {
   const idx = nextEclipseIndex(sim.ms);
-  const inWindow = [catalogue[idx - 1], catalogue[idx]].some((e) => e && sim.ms >= windowOf(e)[0] && sim.ms <= windowOf(e)[1]);
+  const inWindow = [shown[idx - 1], shown[idx]].some((e) => e && sim.ms >= windowOf(e)[0] && sim.ms <= windowOf(e)[1]);
   const key = `${idx}|${inWindow}`;
   if (!listDirty && key === listAnchor) return;
   listDirty = false;
   listAnchor = key;
   const from = Math.max(0, idx - 2);
-  const items = catalogue.slice(from, idx + 14);
+  const items = shown.slice(from, idx + 14);
   const ol = $('eclipse-list');
   ol.replaceChildren(...items.map((e, i) => {
     const li = document.createElement('li');
@@ -179,7 +225,7 @@ function renderList() {
 function renderFacts(state) {
   const up = state.moonHeightKm >= 0;
   const season = state.sunNodeAngleDeg < 17;
-  const next = catalogue[nextEclipseIndex(sim.ms)];
+  const next = shown[nextEclipseIndex(sim.ms)];
   const rows = [
     ['Moon phase', `${phaseName(state.phaseDeg)} · ${(state.illum * 100).toFixed(0)}% lit`],
     ['Moon height', `${fmtKm(Math.abs(state.moonHeightKm))} ${up ? 'above' : 'below'} Earth's orbital plane, heading ${state.ascending ? 'up ↑' : 'down ↓'}`],
@@ -193,7 +239,8 @@ function renderFacts(state) {
 
 function renderBanner(state) {
   const b = $('banner');
-  const s = state.solar.status, l = state.lunar.status;
+  const s = mode === 'lunar' ? 'none' : state.solar.status;
+  const l = mode === 'solar' ? 'none' : state.lunar.status;
   if (s !== 'none') {
     b.hidden = false; b.className = 'banner';
     b.textContent = `☀ ${KIND_LABEL[s]} solar eclipse in progress: the Moon's shadow is falling on Earth.`;
@@ -205,11 +252,10 @@ function renderBanner(state) {
 
 // ---------- Eclipse path ----------
 const PATH_SHOW_WITHIN = 2 * DAY; // show a solar eclipse's track from 2 days before to 2 days after
-let shownPathKey = null;
 function updateEclipsePath() {
   let pick = null;
-  if ($('show-path').checked) {
-    const i = nextEclipseIndex(sim.ms);
+  if ($('show-path').checked && mode !== 'lunar') {
+    const i = nextEclipseIndex(sim.ms, catalogue);
     for (const e of [catalogue[i - 1], catalogue[i], catalogue[i + 1]]) {
       if (e && e.type === 'solar' && Math.abs(e.peak - sim.ms) < PATH_SHOW_WITHIN) { pick = e; break; }
     }
@@ -228,9 +274,9 @@ function advance(realDtMs) {
   if (!sim.playing) return;
   let step = sim.speed * sim.dir * realDtMs;
   const slow = $('slow').checked && sim.speed > SLOW_SPEED;
-  if (slow && catalogue.length) {
+  if (slow && shown.length) {
     const i = nextEclipseIndex(sim.ms);
-    const near = [catalogue[i - 1], catalogue[i]].filter(Boolean).map(windowOf);
+    const near = [shown[i - 1], shown[i]].filter(Boolean).map(windowOf);
     const inside = near.find(([a, b]) => sim.ms >= a && sim.ms <= b);
     if (inside) {
       step = SLOW_SPEED * sim.dir * realDtMs;
@@ -248,6 +294,8 @@ function advance(realDtMs) {
 let last = performance.now();
 let frame = 0;
 function loop(now) {
+  // Schedule the next frame first, so one drawing error can never freeze the page.
+  requestAnimationFrame(loop);
   const dt = Math.min(100, now - last);
   last = now;
   advance(dt);
@@ -258,8 +306,8 @@ function loop(now) {
   overview.update(state);
   solarPanel.draw(state);
   lunarPanel.draw(state);
-  chart.draw(state, catalogue);
-  timeline.draw(sim.ms, catalogue);
+  chart.draw(state, shown);
+  timeline.draw(sim.ms, shown);
 
   $('utc').textContent = fmtUTC(state.date);
   $('local').textContent = `Your time: ${state.date.toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' })}`;
@@ -271,9 +319,9 @@ function loop(now) {
     document.querySelectorAll('[data-rel]').forEach((el) => { el.textContent = fmtRel(Number(el.dataset.rel) - sim.ms); });
   }
   frame++;
-  requestAnimationFrame(loop);
 }
 
+setMode(mode);
 setPlaying(sim.playing);
 setSpeed(sim.speed);
 updateWhenInput(true);
