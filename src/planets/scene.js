@@ -6,7 +6,7 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { ShadowCone, glowTexture, ringTexture, COLORS, loadTexture } from '../overview.js';
 import { vec, SUN_RADIUS_KM } from '../model.js';
 import { patchMaterial, patchMulti, MAX_CASTERS } from '../shading.js';
-import { lightFrame, moonStatus, shadowSpot } from './engine.js';
+import { lightFrame, moonStatus, shadowSpot, bodyAxes } from './engine.js';
 
 const { sub, scale, dot, cross, norm, len } = vec;
 
@@ -235,7 +235,11 @@ export class PlanetScene {
     const d = to(f.d).normalize(); // sunlight direction, scene
     const sunDir = d.clone().negate();
     this.sunLight.position.copy(sunDir);
-    this.planet.rotation.y = (st.spinDeg * Math.PI) / 180;
+    // True orientation: texture longitude 0 on the prime meridian, so shadow tracks turn with the planet.
+    const ax = bodyAxes(sys, st.date);
+    const dirOf = (v) => to(v).normalize();
+    const pmDir = dirOf(ax.pm), nDir = dirOf(ax.n), back = dirOf(ax.e).negate();
+    this.planet.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(pmDir, nDir, back));
 
     if (!this.extent) {
       this.extent = Math.max(...st.moons.map((m) => len(m.pos))) / R;
@@ -312,6 +316,26 @@ export class PlanetScene {
     });
     ps.uCN.value = n;
     this.status = status;
+  }
+
+  /** Shadow tracks (body-fixed km) drawn on the planet; active ones brighter. */
+  setTracks(tracks) {
+    if (this.trackGroup) {
+      this.planet.remove(this.trackGroup);
+      this.trackGroup.traverse((o) => { o.geometry?.dispose(); o.material?.dispose(); });
+    }
+    this.trackGroup = new THREE.Group();
+    const R = this.sys.radiusKm, Rp = this.sys.polarRadiusKm;
+    for (const tr of tracks) {
+      if (tr.pts.length < 2) continue;
+      const lift = 1.004;
+      const pts = tr.pts.map((p) => new THREE.Vector3((p.x / R) * lift, (p.y / Rp) * lift, (-p.z / R) * lift));
+      const line = new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts),
+        new THREE.LineBasicMaterial({ color: tr.active ? '#ff3b1f' : '#ff8a3d', transparent: true, opacity: tr.active ? 1 : 0.6 }));
+      line.renderOrder = 3;
+      this.trackGroup.add(line);
+    }
+    this.planet.add(this.trackGroup);
   }
 
   view(name) {

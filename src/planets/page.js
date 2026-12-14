@@ -2,7 +2,7 @@
 // Events are found in chunks around the current time and cached.
 import * as Astronomy from 'astronomy-engine';
 import { SYSTEMS, loadFittedOrbits, fittedReady } from './systems.js';
-import { systemState, findEvents, describeEvent, searchStepMs, seasonInfo, findSeason } from './engine.js';
+import { systemState, findEvents, describeEvent, searchStepMs, seasonInfo, findSeason, shadowTrack } from './engine.js';
 import { PlanetScene } from './scene.js';
 import { PlanetPanel } from './panels.js';
 import { setupCanvas } from '../panels.js';
@@ -173,11 +173,12 @@ export class PlanetPage {
     if (!st) return;
     this.cache.warm(ms);
     this.scene.update(st, ms, (i, t) => this.sampleOrbit(i, t));
+    const tracks = this.tracksNear(ms);
     this.scene.render();
     const half = { mars: 3, jupiter: 2.2, saturn: 2.6, pluto: 2.4 }[sys.id];
-    const statusSun = this.sunPanel.draw(sys, st, half);
+    const statusSun = this.sunPanel.draw(sys, st, half, tracks);
     const wide = { mars: 4, jupiter: 3, saturn: 3.2, pluto: 4 }[sys.id];
-    this.earthPanel.draw(sys, st, wide);
+    this.earthPanel.draw(sys, st, wide, tracks);
     this.drawStrip(ms);
     this.state = st;
     this.status = statusSun;
@@ -186,6 +187,29 @@ export class PlanetPage {
       this.renderList(ms);
       this.renderCaptions(st, statusSun, ms);
     }
+  }
+
+  /**
+   * Shadow tracks to draw: every moon-shadow crossing that is under way, or ended / starts within
+   * a few hours (like the eclipse path on Earth, shown around the event).
+   */
+  tracksNear(ms) {
+    if (!this.trackCache || this.trackCache.sys !== this.sys) this.trackCache = { sys: this.sys, map: new Map() };
+    const AROUND = 4 * 3600e3;
+    const evs = this.cache.events.filter((e) => e.type === 'transit' && e.start - AROUND < ms && e.end + AROUND > ms);
+    const out = evs.map((e) => {
+      const key = `${e.moon}|${e.start}`;
+      let pts = this.trackCache.map.get(key);
+      if (!pts) {
+        pts = shadowTrack(this.sys, e.moon, e.start, e.end, 120);
+        this.trackCache.map.set(key, pts);
+      }
+      return { pts, active: e.start <= ms && e.end >= ms, moon: e.moon };
+    });
+    const sig = out.map((t) => `${t.moon}${t.pts.length}${t.active}`).join(',') + this.sys.id;
+    if (sig !== this.trackSig) { this.trackSig = sig; this.scene.setTracks(out); }
+    if (this.trackCache.map.size > 200) this.trackCache.map.clear();
+    return out;
   }
 
   current(ms) {

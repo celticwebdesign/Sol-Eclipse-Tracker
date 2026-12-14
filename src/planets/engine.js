@@ -272,3 +272,38 @@ export function findSeason(sys, t0, dir = 1, maxYears = 300, stepDays = 5) {
   }
   return null;
 }
+
+/**
+ * Planet's body-fixed axes at time t (EQJ unit vectors): pm = prime meridian on the equator,
+ * n = north pole, e = 90° east. From the IAU rotation model (RotationAxis: pole + spin angle W).
+ */
+export function bodyAxes(sys, date) {
+  const a = Astronomy.RotationAxis(sys.body, Astronomy.MakeTime(date));
+  const n = norm({ x: a.north.x, y: a.north.y, z: a.north.z });
+  const q = norm(cross({ x: 0, y: 0, z: 1 }, n)); // ascending node of the planet's equator on the ICRF equator
+  const w = (a.spin * Math.PI) / 180;
+  const pm = add(scale(q, Math.cos(w)), scale(cross(n, q), Math.sin(w)));
+  return { n, pm, e: cross(n, pm) };
+}
+
+/**
+ * Ground track of a moon's shadow across the planet during one event: the centre line of the shadow
+ * in body-fixed km {x: toward prime meridian, y: north, z: toward 90°E}, so it turns with the planet.
+ */
+export function shadowTrack(sys, moonName, start, end, samples = 90) {
+  const pts = [];
+  for (let k = 0; k <= samples; k++) {
+    const t = start + ((end - start) * k) / samples;
+    const st = systemState(sys, new Date(t));
+    if (!st) continue;
+    const m = st.moons.find((x) => x.name === moonName);
+    const hit = shadowSpot(sys, st, m.pos);
+    if (!hit) continue;
+    const ax = bodyAxes(sys, st.date);
+    pts.push({ x: dot(hit.point, ax.pm), y: dot(hit.point, ax.n), z: dot(hit.point, ax.e), t, widthKm: hit.penumbraKm });
+  }
+  return pts;
+}
+
+/** Body-fixed point back to planet-centred EQJ km at the instant whose axes are given. */
+export const fromBody = (p, ax) => add(add(scale(ax.pm, p.x), scale(ax.n, p.y)), scale(ax.e, p.z));

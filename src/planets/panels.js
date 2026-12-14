@@ -5,7 +5,7 @@
 import { setupCanvas } from '../panels.js';
 import { COLORS } from '../overview.js';
 import { vec } from '../model.js';
-import { lightFrame, moonStatus, shadowSpot } from './engine.js';
+import { lightFrame, moonStatus, shadowSpot, bodyAxes, fromBody } from './engine.js';
 
 const { sub, scale, dot, cross, norm } = vec;
 
@@ -33,7 +33,7 @@ export class PlanetPanel {
     return { right, up, toward };
   }
 
-  draw(sys, st, defaultHalfR) {
+  draw(sys, st, defaultHalfR, tracks = []) {
     const c = setupCanvas(this.canvas);
     if (!c) return;
     const { g, w, h } = c;
@@ -117,6 +117,22 @@ export class PlanetPanel {
       g.fillStyle = '#000';
       g.beginPath(); g.arc(p.x, p.y, Math.max(1.5, Math.abs(hit.umbraKm) * px), 0, Math.PI * 2); g.fill();
     });
+    // Shadow tracks: where each moon's shadow crosses (crossed / will cross) the planet, turning with it.
+    if (tracks.length) {
+      const ax = bodyAxes(sys, st.date);
+      for (const tr of tracks) {
+        g.strokeStyle = tr.active ? '#ff3b1f' : 'rgba(255,138,61,0.7)';
+        g.lineWidth = tr.active ? 2 : 1.2;
+        g.beginPath();
+        let pen = false;
+        for (const bp of tr.pts) {
+          const q = P(fromBody(bp, ax));
+          if (q.z < 0) { pen = false; continue; }
+          if (pen) g.lineTo(q.x, q.y); else { g.moveTo(q.x, q.y); pen = true; }
+        }
+        g.stroke();
+      }
+    }
     g.restore();
     if (sys.rings && this.kind === 'earth') {
       g.strokeStyle = 'rgba(230,214,180,0.6)';
