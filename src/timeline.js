@@ -1,0 +1,84 @@
+// Timeline strip of eclipses. Click or drag to scrub; scroll to zoom.
+import { COLORS } from './overview.js';
+import { setupCanvas } from './panels.js';
+
+const YEAR = 365.2425 * 86400e3;
+
+export class Timeline {
+  constructor(canvas, onSeek) {
+    this.canvas = canvas;
+    this.onSeek = onSeek;
+    this.spanYears = 12;
+    this.start = null; // window start (ms); re-centred when the time leaves the window
+    this.dragging = false;
+    const seek = (e) => {
+      const w = canvas.clientWidth;
+      onSeek(this.start + (e.offsetX / w) * this.spanYears * YEAR);
+    };
+    canvas.addEventListener('pointerdown', (e) => { this.dragging = true; canvas.setPointerCapture(e.pointerId); seek(e); });
+    canvas.addEventListener('pointermove', (e) => { if (this.dragging) seek(e); });
+    canvas.addEventListener('pointerup', () => { this.dragging = false; });
+    canvas.addEventListener('wheel', (e) => {
+      e.preventDefault();
+      const w = canvas.clientWidth;
+      const at = this.start + (e.offsetX / w) * this.spanYears * YEAR;
+      const next = Math.min(100, Math.max(0.25, this.spanYears * Math.exp(e.deltaY * 0.0015)));
+      this.start = at - (e.offsetX / w) * next * YEAR;
+      this.spanYears = next;
+    }, { passive: false });
+  }
+
+  draw(now, eclipses) {
+    const { g, w, h } = setupCanvas(this.canvas);
+    const span = this.spanYears * YEAR;
+    if (this.start === null || (!this.dragging && (now < this.start || now > this.start + span))) {
+      this.start = now - span * 0.25;
+    }
+    const X = (t) => ((t - this.start) / span) * w;
+    g.fillStyle = '#070a12';
+    g.fillRect(0, 0, w, h);
+
+    // Year ticks.
+    g.font = '10px system-ui, sans-serif';
+    const y0 = new Date(this.start).getUTCFullYear();
+    const y1 = new Date(this.start + span).getUTCFullYear();
+    const every = this.spanYears > 40 ? 10 : this.spanYears > 15 ? 5 : this.spanYears > 4 ? 1 : 0;
+    for (let y = y0; y <= y1 + 1; y++) {
+      for (let m = 0; m < 12; m++) {
+        if (m && every) continue;
+        if (every && y % every) continue;
+        const t = Date.UTC(y, m, 1);
+        const x = X(t);
+        if (x < 0 || x > w) continue;
+        g.strokeStyle = m ? 'rgba(140,160,200,0.12)' : 'rgba(140,160,200,0.35)';
+        g.beginPath(); g.moveTo(x, 0); g.lineTo(x, h); g.stroke();
+        g.fillStyle = 'rgba(170,185,215,0.75)';
+        g.fillText(m ? new Date(t).toLocaleString('en-GB', { month: 'short', timeZone: 'UTC' }) : String(y), x + 3, h - 5);
+      }
+    }
+
+    // Eclipse marks: solar on the top row, lunar on the bottom row; height by kind.
+    const kindH = { total: 1, annular: 0.85, partial: 0.6, penumbral: 0.35 };
+    const rowH = (h - 18) / 2;
+    for (const e of eclipses) {
+      const x = X(e.peak.getTime());
+      if (x < -2 || x > w + 2) continue;
+      const solar = e.type === 'solar';
+      const len = rowH * kindH[e.kind];
+      const yTop = solar ? 2 + (rowH - len) : 2 + rowH;
+      g.fillStyle = solar ? COLORS.solar : COLORS.lunar;
+      g.globalAlpha = e.kind === 'total' ? 1 : 0.75;
+      g.fillRect(x - 1, yTop, 2.4, len);
+    }
+    g.globalAlpha = 1;
+    g.strokeStyle = 'rgba(140,160,200,0.25)';
+    g.beginPath(); g.moveTo(0, 2 + rowH); g.lineTo(w, 2 + rowH); g.stroke();
+
+    // Now cursor.
+    const nx = X(now);
+    g.strokeStyle = '#fff';
+    g.lineWidth = 2;
+    g.beginPath(); g.moveTo(nx, 0); g.lineTo(nx, h); g.stroke();
+    g.lineWidth = 1;
+  }
+}

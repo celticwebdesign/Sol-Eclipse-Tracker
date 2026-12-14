@@ -1,0 +1,258 @@
+import { getState, phaseName } from './model.js';
+import { eclipsesBetween, buildCatalogueAsync } from './eclipses.js';
+import { Overview } from './overview.js';
+import { ShadowPanel, fmtKm } from './panels.js';
+import { MissChart } from './chart.js';
+import { Timeline } from './timeline.js';
+import { resetBudget } from './samples.js';
+import { loadWorld } from './world.js';
+
+const $ = (id) => document.getElementById(id);
+const DAY = 86400e3;
+const HOUR = 3600e3;
+const SLOW_SPEED = 1800; // sim seconds per real second inside an eclipse window
+const CATALOGUE_FROM = 1950;
+const CATALOGUE_TO = 2101;
+
+// ---------- Time ----------
+const params = new URLSearchParams(location.search);
+const startParam = params.get('t') ? Date.parse(params.get('t')) : NaN;
+const sim = {
+  ms: Number.isFinite(startParam) ? startParam : Date.now(),
+  playing: !Number.isFinite(startParam),
+  speed: Number.isFinite(startParam) ? Number($('speed').value) : 1,
+  dir: 1,
+};
+
+// ---------- Eclipse catalogue ----------
+let catalogue = [];
+let listDirty = true;
+let listAnchor = '';
+function setCatalogue(list) {
+  const seen = new Set();
+  catalogue = list.filter((e) => {
+    const k = `${e.type}${e.peak.getTime()}`;
+    if (seen.has(k)) return false;
+    seen.add(k);
+    return true;
+  }).sort((a, b) => a.peak - b.peak);
+  listDirty = true;
+}
+const nowYear = new Date(sim.ms).getUTCFullYear();
+setCatalogue(eclipsesBetween(new Date(Date.UTC(nowYear - 1, 0, 1)), new Date(Date.UTC(nowYear + 4, 0, 1))));
+$('cat-status').textContent = 'loading 1950–2100…';
+buildCatalogueAsync(CATALOGUE_FROM, CATALOGUE_TO, (partial) => setCatalogue([...catalogue, ...partial]))
+  .then(() => { $('cat-status').textContent = `${catalogue.length} eclipses, 1950–2100`; });
+
+/** Time window during which an eclipse is "in progress" somewhere. */
+function windowOf(e) {
+  if (e.type === 'solar') return [e.peak.getTime() - 3 * HOUR, e.peak.getTime() + 3 * HOUR];
+  const half = (e.sdPenumMin || 150) * 60e3;
+  return [e.peak.getTime() - half, e.peak.getTime() + half];
+}
+
+function nextEclipseIndex(ms) {
+  let lo = 0, hi = catalogue.length;
+  while (lo < hi) {
+    const mid = (lo + hi) >> 1;
+    if (catalogue[mid].peak.getTime() <= ms) lo = mid + 1; else hi = mid;
+  }
+  return lo; // first eclipse with peak > ms
+}
+
+// ---------- Views ----------
+const overview = new Overview($('three'), $('labels'));
+const solarPanel = new ShadowPanel($('panel-solar'), $('cap-solar'), 'solar');
+const lunarPanel = new ShadowPanel($('panel-lunar'), $('cap-lunar'), 'lunar');
+const chart = new MissChart($('chart'), (ms) => seek(ms));
+const timeline = new Timeline($('timeline'), (ms) => seek(ms));
+
+loadWorld().then(() => overview.setEarthMap()).catch((err) => console.error('Map data failed to load', err));
+
+document.querySelectorAll('[data-view]').forEach((b) => b.addEventListener('click', () => overview.view(b.dataset.view)));
+$('lock').addEventListener('change', (e) => { overview.lockToSun = e.target.checked; });
+
+// ---------- Controls ----------
+function seek(ms) { sim.ms = ms; updateWhenInput(true); }
+
+function jumpTo(e) {
+  const [start] = windowOf(e);
+  sim.ms = start - 30 * 60e3;
+  sim.dir = 1;
+  if (sim.speed > 600) setSpeed(600);
+  setPlaying(true);
+  updateWhenInput(true);
+}
+
+function setPlaying(p) {
+  sim.playing = p;
+  $('btn-play').textContent = p ? '⏸' : '▶';
+}
+function setSpeed(s) {
+  sim.speed = s;
+  $('speed').value = String(s);
+}
+
+$('btn-play').addEventListener('click', () => {
+  if (sim.dir < 0 && sim.playing) sim.dir = 1; // reversing → play forwards
+  else { sim.dir = 1; setPlaying(!sim.playing); }
+});
+$('btn-reverse').addEventListener('click', () => { sim.dir = -1; setPlaying(true); });
+$('speed').addEventListener('change', (e) => { sim.speed = Number(e.target.value); });
+$('btn-now').addEventListener('click', () => { sim.ms = Date.now(); sim.dir = 1; setSpeed(1); setPlaying(true); updateWhenInput(true); });
+$('btn-next').addEventListener('click', () => {
+  const e = catalogue[nextEclipseIndex(sim.ms + 6 * HOUR)];
+  if (e) jumpTo(e);
+});
+$('btn-prev').addEventListener('click', () => {
+  const e = catalogue[nextEclipseIndex(sim.ms - 6 * HOUR) - 1];
+  if (e) jumpTo(e);
+});
+$('when').addEventListener('change', (e) => {
+  const ms = Date.parse(e.target.value + 'Z');
+  if (Number.isFinite(ms)) { sim.ms = ms; setPlaying(false); }
+});
+$('btn-link').addEventListener('click', async () => {
+  const url = `${location.origin}${location.pathname}?t=${new Date(sim.ms).toISOString().slice(0, 16)}Z`;
+  history.replaceState(null, '', url);
+  try { await navigator.clipboard.writeText(url); $('btn-link').textContent = 'Copied!'; } catch { $('btn-link').textContent = 'Link in address bar'; }
+  setTimeout(() => { $('btn-link').textContent = 'Copy link'; }, 1500);
+});
+window.addEventListener('keydown', (e) => {
+  if (e.target.closest('input, select, textarea, button')) return;
+  if (e.code === 'Space') { e.preventDefault(); setPlaying(!sim.playing); }
+  if (e.code === 'ArrowRight') { sim.ms += e.shiftKey ? DAY : HOUR; updateWhenInput(true); }
+  if (e.code === 'ArrowLeft') { sim.ms -= e.shiftKey ? DAY : HOUR; updateWhenInput(true); }
+});
+
+let lastWhenUpdate = 0;
+function updateWhenInput(force = false) {
+  const el = $('when');
+  if (document.activeElement === el) return;
+  const now = performance.now();
+  if (!force && now - lastWhenUpdate < 500) return;
+  lastWhenUpdate = now;
+  el.value = new Date(sim.ms).toISOString().slice(0, 16);
+}
+
+// ---------- Text panels ----------
+const fmtUTC = (d) => d.toISOString().replace('T', ' ').slice(0, 19) + ' UTC';
+const fmtDate = (d) => d.toLocaleString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit', timeZone: 'UTC' });
+function fmtRel(ms) {
+  const a = Math.abs(ms);
+  const s = a < HOUR ? `${Math.round(a / 60e3)} min` : a < 2 * DAY ? `${(a / HOUR).toFixed(1)} h` : a < 120 * DAY ? `${Math.round(a / DAY)} days` : `${(a / (365.25 * DAY)).toFixed(1)} years`;
+  return ms >= 0 ? `in ${s}` : `${s} ago`;
+}
+const KIND_LABEL = { total: 'Total', annular: 'Annular', partial: 'Partial', penumbral: 'Penumbral' };
+
+function renderList() {
+  const idx = nextEclipseIndex(sim.ms);
+  const inWindow = [catalogue[idx - 1], catalogue[idx]].some((e) => e && sim.ms >= windowOf(e)[0] && sim.ms <= windowOf(e)[1]);
+  const key = `${idx}|${inWindow}`;
+  if (!listDirty && key === listAnchor) return;
+  listDirty = false;
+  listAnchor = key;
+  const from = Math.max(0, idx - 2);
+  const items = catalogue.slice(from, idx + 14);
+  const ol = $('eclipse-list');
+  ol.replaceChildren(...items.map((e, i) => {
+    const li = document.createElement('li');
+    const [ws, we] = windowOf(e);
+    if (sim.ms >= ws && sim.ms <= we) li.className = 'current';
+    else if (from + i < idx) li.className = 'past';
+    const solar = e.type === 'solar';
+    const extra = solar
+      ? (e.lat !== undefined ? `centre ${e.lat.toFixed(1)}°, ${e.lon.toFixed(1)}°` : 'partial only')
+      : (e.sdTotalMin ? `totality ${Math.round(e.sdTotalMin * 2)} min` : e.sdPartialMin ? `partial phase ${Math.round(e.sdPartialMin * 2)} min` : 'penumbral only');
+    li.innerHTML = `<span class="ico ${solar ? 'solar-ico' : 'lunar-ico'}">${solar ? '☀' : '☾'}</span>
+      <span class="what">${KIND_LABEL[e.kind]} ${solar ? 'solar' : 'lunar'} eclipse
+      <small>${fmtDate(e.peak)} UTC · <span data-rel="${e.peak.getTime()}"></span> · ${extra}</small></span>`;
+    const b = document.createElement('button');
+    b.textContent = 'Watch';
+    b.addEventListener('click', () => jumpTo(e));
+    li.appendChild(b);
+    return li;
+  }));
+}
+
+function renderFacts(state) {
+  const up = state.moonHeightKm >= 0;
+  const season = state.sunNodeAngleDeg < 17;
+  const next = catalogue[nextEclipseIndex(sim.ms)];
+  const rows = [
+    ['Moon phase', `${phaseName(state.phaseDeg)} · ${(state.illum * 100).toFixed(0)}% lit`],
+    ['Moon height', `${fmtKm(Math.abs(state.moonHeightKm))} ${up ? 'above' : 'below'} Earth's orbital plane, heading ${state.ascending ? 'up ↑' : 'down ↓'}`],
+    ['Moon distance', fmtKm(state.moonDist)],
+    ["Moon's orbit tilt", `${state.inclinationDeg.toFixed(2)}°`],
+    ['Sun vs node line', `${state.sunNodeAngleDeg.toFixed(1)}° ${season ? '<span class="season">· eclipse season</span>' : '(eclipses need under ~17°)'}`],
+    ['Next eclipse', next ? `${KIND_LABEL[next.kind]} ${next.type} · ${fmtRel(next.peak - sim.ms)}` : '…'],
+  ];
+  $('facts').innerHTML = rows.map(([k, v]) => `<dt>${k}</dt><dd>${v}</dd>`).join('');
+}
+
+function renderBanner(state) {
+  const b = $('banner');
+  const s = state.solar.status, l = state.lunar.status;
+  if (s !== 'none') {
+    b.hidden = false; b.className = 'banner';
+    b.textContent = `☀ ${KIND_LABEL[s]} solar eclipse in progress: the Moon's shadow is falling on Earth.`;
+  } else if (l !== 'none') {
+    b.hidden = false; b.className = 'banner lunar';
+    b.textContent = `☾ ${KIND_LABEL[l]} lunar eclipse in progress: the Moon is inside Earth's shadow.`;
+  } else b.hidden = true;
+}
+
+// ---------- Main loop ----------
+function advance(realDtMs) {
+  if (!sim.playing) return;
+  let step = sim.speed * sim.dir * realDtMs;
+  const slow = $('slow').checked && sim.speed > SLOW_SPEED;
+  if (slow && catalogue.length) {
+    const i = nextEclipseIndex(sim.ms);
+    const near = [catalogue[i - 1], catalogue[i]].filter(Boolean).map(windowOf);
+    const inside = near.find(([a, b]) => sim.ms >= a && sim.ms <= b);
+    if (inside) {
+      step = SLOW_SPEED * sim.dir * realDtMs;
+    } else {
+      const target = sim.ms + step;
+      for (const [a, b] of near) {
+        if (sim.dir > 0 && sim.ms < a && target >= a) { sim.ms = a; return; }
+        if (sim.dir < 0 && sim.ms > b && target <= b) { sim.ms = b; return; }
+      }
+    }
+  }
+  sim.ms += step;
+}
+
+let last = performance.now();
+let frame = 0;
+function loop(now) {
+  const dt = Math.min(100, now - last);
+  last = now;
+  advance(dt);
+  resetBudget(400);
+
+  const state = getState(new Date(sim.ms));
+  overview.update(state);
+  solarPanel.draw(state);
+  lunarPanel.draw(state);
+  chart.draw(state, catalogue);
+  timeline.draw(sim.ms, catalogue);
+
+  $('utc').textContent = fmtUTC(state.date);
+  $('local').textContent = `Your time: ${state.date.toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' })}`;
+  updateWhenInput();
+  renderBanner(state);
+  if (frame % 10 === 0) {
+    renderFacts(state);
+    renderList();
+    document.querySelectorAll('[data-rel]').forEach((el) => { el.textContent = fmtRel(Number(el.dataset.rel) - sim.ms); });
+  }
+  frame++;
+  requestAnimationFrame(loop);
+}
+
+setPlaying(sim.playing);
+setSpeed(sim.speed);
+updateWhenInput(true);
+requestAnimationFrame(loop);
