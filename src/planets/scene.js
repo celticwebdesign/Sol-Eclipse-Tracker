@@ -3,8 +3,9 @@
 // So the planet's equator is horizontal and the Sun is always to the right, at true direction.
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
-import { ShadowCone, glowTexture, ringTexture, COLORS } from '../overview.js';
+import { ShadowCone, glowTexture, ringTexture, COLORS, loadTexture } from '../overview.js';
 import { vec, SUN_RADIUS_KM } from '../model.js';
+import { patchMaterial, patchMulti, MAX_CASTERS } from '../shading.js';
 import { lightFrame, moonStatus, shadowSpot } from './engine.js';
 
 const { sub, scale, dot, cross, norm, len } = vec;
@@ -53,6 +54,23 @@ function planetTexture(sys) {
       g.globalAlpha = 1;
     }
   }
+  const t = new THREE.CanvasTexture(c);
+  t.colorSpace = THREE.SRGBColorSpace;
+  return t;
+}
+
+/** New Horizons never saw Pluto's far south (it was in winter darkness): fill it with a neutral tone. */
+function fillUnimaged(img) {
+  const c = document.createElement('canvas');
+  c.width = img.width; c.height = img.height;
+  const g = c.getContext('2d');
+  g.drawImage(img, 0, 0);
+  const d = g.getImageData(0, 0, c.width, c.height);
+  const p = d.data;
+  for (let i = 0; i < p.length; i += 4) {
+    if (p[i] + p[i + 1] + p[i + 2] < 30) { p[i] = 120; p[i + 1] = 104; p[i + 2] = 94; }
+  }
+  g.putImageData(d, 0, 0);
   const t = new THREE.CanvasTexture(c);
   t.colorSpace = THREE.SRGBColorSpace;
   return t;
@@ -134,6 +152,20 @@ export class PlanetScene {
       new THREE.SphereGeometry(1, 96, 64),
       new THREE.MeshStandardMaterial({ map: planetTexture(sys), roughness: 1, metalness: 0 }),
     );
+    // Swap in the NASA map once it has loaded (the drawn texture is only a placeholder).
+    const planetMesh = this.planet;
+    const file = { mars: 'mars.jpg', jupiter: 'jupiter.jpg', saturn: 'saturn.jpg', pluto: 'pluto.jpg' }[sys.id];
+    if (file) {
+      const tex = loadTexture(file, () => {
+        if (this.planet !== planetMesh) return;
+        let t = tex;
+        if (sys.id === 'pluto') t = fillUnimaged(tex.image);
+        t.anisotropy = this.renderer.capabilities.getMaxAnisotropy();
+        planetMesh.material.map = t;
+        planetMesh.material.needsUpdate = true;
+      });
+    }
+    this.planetShade = patchMulti(this.planet.material);
     this.planet.scale.set(1, sys.polarRadiusKm / R, 1);
     this.root.add(this.planet);
     const axis = new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(0, -1.5, 0), new THREE.Vector3(0, 1.5, 0)]);
@@ -146,6 +178,7 @@ export class PlanetScene {
         new THREE.SphereGeometry(m.radiusKm / R, 32, 24),
         new THREE.MeshStandardMaterial({ color: m.color, roughness: 1, metalness: 0 }),
       );
+      const shade = patchMaterial(mesh.material, { shadow: true }); // the planet's shadow on this moon
       const ring = new THREE.Sprite(new THREE.SpriteMaterial({ map: ringTex, color: '#dddddd', sizeAttenuation: false, depthTest: false, transparent: true, opacity: 0.55 }));
       ring.scale.set(0.03, 0.03, 1);
       ring.renderOrder = 5;
@@ -162,7 +195,7 @@ export class PlanetScene {
       label.className = 'label';
       label.textContent = m.name;
       this.labelLayer.appendChild(label);
-      return { def: m, mesh, ring, orbit, cone, spot, label, base: new THREE.Color(m.color), orbitKey: '' };
+      return { def: m, mesh, ring, orbit, cone, spot, label, shade, base: new THREE.Color(m.color), orbitKey: '' };
     });
     // Planet's shadow.
     this.umbra = new ShadowCone(COLORS.lunar, 0.2);
@@ -232,8 +265,13 @@ export class PlanetScene {
       m.mesh.position.copy(p);
       m.ring.position.copy(p);
       const s = status[i];
-      const dim = s.eclipse === 'total' ? 0.05 : s.eclipse === 'partial' ? 0.35 : s.eclipse === 'penumbral' ? 0.8 : 1;
-      m.mesh.material.color.copy(m.base).multiplyScalar(dim);
+      // Planet's shadow on this moon, per pixel (the planet is drawn as a sphere of radius 1 here).
+      m.shade.uO.value.set(0, 0, 0);
+      m.shade.uD.value.copy(d);
+      m.shade.uR0.value = 1;
+      m.shade.uRs.value = SUN_RADIUS_KM / R;
+      m.shade.uDist.value = st.sunDist / R;
+      m.shade.uOn.value = 1;
       m.ring.material.color.set(s.eclipse === 'total' || s.eclipse === 'partial' ? COLORS.lunar : s.transit ? COLORS.solar : '#dddddd');
       // Moon shadow toward the planet: only drawn when the moon is on the Sun's side.
       if (!s.behind) {
@@ -243,7 +281,7 @@ export class PlanetScene {
         m.cone.mesh.visible = true;
         m.cone.setActive(s.transit);
       } else m.cone.mesh.visible = false;
-      const hit = s.transit ? shadowSpot(sys, st, mp, f) : null;
+      const hit = null; // moon shadows on the planet are now drawn per pixel (planetShade)
       if (hit) {
         const hp = to(hit.point);
         const n = hp.clone().normalize();
@@ -260,6 +298,19 @@ export class PlanetScene {
         if (pts) { m.orbit.geometry.dispose(); m.orbit.geometry = new THREE.BufferGeometry().setFromPoints(pts.map(to)); m.orbitKey = key; }
       }
     });
+    // Moon shadows on the planet.
+    const ps = this.planetShade;
+    ps.uCD.value.copy(d);
+    ps.uCRs.value = SUN_RADIUS_KM / R;
+    let n = 0;
+    st.moons.forEach((mm, i) => {
+      if (n >= MAX_CASTERS || status[i].behind) return;
+      ps.uCO.value[n].copy(this.moons[i].mesh.position);
+      ps.uCR.value[n] = mm.radiusKm / R;
+      ps.uCDist.value[n] = len(sub(mm.pos, st.sun)) / R;
+      n++;
+    });
+    ps.uCN.value = n;
     this.status = status;
   }
 

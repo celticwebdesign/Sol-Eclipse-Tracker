@@ -82,6 +82,7 @@ function nextEclipseIndex(ms, list = shown) {
 
 // ---------- Views ----------
 const overview = new Overview($('three'), $('labels'));
+if (import.meta.env.DEV) window.__overview = overview; // for debugging in the browser
 const solarPanel = new ShadowPanel($('panel-solar'), $('cap-solar'), 'solar');
 const lunarPanel = new ShadowPanel($('panel-lunar'), $('cap-lunar'), 'lunar');
 const chart = new MissChart($('chart'), (ms) => seek(ms));
@@ -91,6 +92,7 @@ loadWorld().then(() => overview.setEarthMap()).catch((err) => console.error('Map
 
 document.querySelectorAll('[data-view]').forEach((b) => b.addEventListener('click', () => overview.view(b.dataset.view)));
 $('lock').addEventListener('change', (e) => { overview.lockToSun = e.target.checked; });
+$('show-borders').addEventListener('change', (e) => overview.setBorders(e.target.checked));
 
 // ---------- Tabs ----------
 const tabs = [...document.querySelectorAll('.tabs [role="tab"]')];
@@ -371,6 +373,7 @@ function loop(now) {
   if (frame % 10 === 0) {
     renderFacts(state);
     renderList();
+    $('tile-status').textContent = overview.tiles.status ? `Satellite imagery: ${overview.tiles.status === 'loading' ? 'loading…' : overview.tiles.status}` : '';
     document.querySelectorAll('[data-rel]').forEach((el) => { el.textContent = fmtRel(Number(el.dataset.rel) - sim.ms); });
   }
   frame++;

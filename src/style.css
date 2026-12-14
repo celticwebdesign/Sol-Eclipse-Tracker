@@ -133,3 +133,5 @@ body[data-body="earth"] .planet-only { display: none !important; }
 }
 .banner.planet { background: #221433; border-color: #c08bff; color: #ead9ff; }
 .loading[hidden] { display: none; }
+.tile-status { color: #9fd3ff; font-size: 11px; }
+.tile-status:empty { display: none; }

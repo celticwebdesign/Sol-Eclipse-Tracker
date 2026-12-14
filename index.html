@@ -151,6 +151,7 @@
           <button data-view="moon">Moon</button>
           <label class="check"><input id="lock" type="checkbox" checked /> Keep Sun on the right</label>
           <label class="check only-solar"><input id="show-path" type="checkbox" checked /> Eclipse path</label>
+          <label class="check"><input id="show-borders" type="checkbox" checked /> Borders</label>
         </div>
       </div>
       <div id="three" class="three">
@@ -160,7 +161,8 @@
           <div class="only-lunar"><i class="sw lunar"></i> Earth's shadow</div>
           <div><i class="sw above"></i> Moon's orbit above / <i class="sw below"></i> below Earth's orbital plane</div>
           <div class="only-solar"><i class="sw path-centre"></i> Eclipse path centre, <i class="sw path-limits"></i> total/annular limits, <i class="sw path-partial"></i> partial limits</div>
-          <div class="note">Earth and Moon: true sizes, distances and shadow widths. Sun: much closer and smaller than real. Drag to rotate, scroll to zoom.</div>
+          <div id="tile-status" class="tile-status"></div>
+          <div class="note">Earth and Moon: true sizes, distances and shadow widths. Sun: much closer and smaller than real. Drag to rotate, scroll to zoom: get close to Earth for NASA satellite imagery (towns and roads at ~130–300 km up).</div>
         </div>
       </div>
     </section>
@@ -211,7 +213,11 @@
   </main>
 
   <footer class="foot">
-    Positions and eclipse predictions from <a href="https://github.com/cosinekitty/astronomy" rel="noopener">Astronomy Engine</a>. Maps: <a href="https://www.naturalearthdata.com" rel="noopener">Natural Earth</a>. All times UTC.
+    Positions and eclipse predictions from <a href="https://github.com/cosinekitty/astronomy" rel="noopener">Astronomy Engine</a>; moon orbits fitted to <a href="https://ssd.jpl.nasa.gov/horizons/" rel="noopener">JPL Horizons</a>. Borders: <a href="https://www.naturalearthdata.com" rel="noopener">Natural Earth</a>. All times UTC.<br />
+    Images: Earth by day, NASA Earth Observatory Blue Marble Next Generation; Earth at night, NASA Black Marble 2016;
+    zoom-in imagery from NASA's Global Imagery Browse Services (GIBS), part of NASA's Earth Science Data and Information System (Blue Marble; Landsat WELD, 2000);
+    Moon, NASA's Scientific Visualization Studio (LRO); Jupiter, NASA/JPL/Space Science Institute (Cassini); Pluto, NASA/JHUAPL/SwRI (New Horizons; the unimaged far south is filled grey);
+    Mars and Saturn, NASA/JPL-Caltech 3D Resources (the Saturn map is artist-made: no real global map exists).
     Open source (MIT) on <a href="https://github.com/celticwebdesign/Sol-Eclipse-Tracker" rel="noopener">GitHub</a>.
   </footer>
 

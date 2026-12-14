@@ -3,7 +3,16 @@
 // 1 scene unit = 1000 km. Ecliptic (x, y, z) maps to scene (x, z, -y), so ecliptic north is up.
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
-import { makeEarthTextureCanvas, PATH_COLORS } from './world.js';
+import { makeBordersCanvas, PATH_COLORS } from './world.js';
+import { patchMaterial } from './shading.js';
+import { TileLayer } from './tiles.js';
+
+const loader = new THREE.TextureLoader();
+export function loadTexture(name, onLoad) {
+  const t = loader.load(`${import.meta.env.BASE_URL}textures/${name}`, onLoad);
+  t.colorSpace = THREE.SRGBColorSpace;
+  return t;
+}
 import { positions, EARTH_RADIUS_KM, EARTH_SHADOW_RADIUS_KM, MOON_RADIUS_KM, SUN_RADIUS_KM, vec } from './model.js';
 
 const U = 1 / 1000; // scene units per km
@@ -97,7 +106,7 @@ export class Overview {
     this.controls = new OrbitControls(this.camera, renderer.domElement);
     this.controls.enableDamping = true;
     this.controls.target.set(350, 0, 0);
-    this.controls.minDistance = 10;
+    this.controls.minDistance = 6.5; // ~130 km above Earth's surface when looking at Earth
     this.controls.maxDistance = 6000;
 
     this.addStars();
@@ -121,10 +130,19 @@ export class Overview {
     scene.add(new THREE.AmbientLight('#8899bb', 0.12));
 
     // Bodies.
-    this.earth = new THREE.Mesh(
-      new THREE.SphereGeometry(EARTH_RADIUS_KM * U, 64, 48),
-      new THREE.MeshStandardMaterial({ color: '#2f7be0', roughness: 0.8, metalness: 0 }),
-    );
+    // Earth: NASA Blue Marble (cloud-free satellite mosaic) by day, Black Marble city lights by night.
+    const earthMat = new THREE.MeshStandardMaterial({
+      map: loadTexture('earth-day.jpg'), emissiveMap: loadTexture('earth-night.jpg'),
+      emissive: new THREE.Color('#ffd9a0'), emissiveIntensity: 1.4, roughness: 0.85, metalness: 0,
+    });
+    this.earthShade = patchMaterial(earthMat, { shadow: true, night: true });
+    this.earth = new THREE.Mesh(new THREE.SphereGeometry(EARTH_RADIUS_KM * U, 128, 96), earthMat);
+    // NASA satellite tiles when zoomed in close.
+    this.tiles = new TileLayer(this.earth, EARTH_RADIUS_KM * U, (tex) => {
+      const m = new THREE.MeshStandardMaterial({ map: tex, roughness: 0.85, metalness: 0, transparent: true });
+      patchMaterial(m, { shadow: true, dayOnly: true, uniforms: this.earthShade });
+      return m;
+    });
     this.world.add(this.earth);
     // Earth's axis, so the tilt is visible.
     const axisGeom = new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(0, -9.5, 0), new THREE.Vector3(0, 9.5, 0)]);
@@ -132,9 +150,14 @@ export class Overview {
     this.earthBasis = new THREE.Matrix4();
     this.moon = new THREE.Mesh(
       new THREE.SphereGeometry(MOON_RADIUS_KM * U, 48, 32),
-      new THREE.MeshStandardMaterial({ color: '#c9c6c0', roughness: 1, metalness: 0 }),
+      (() => {
+        const m = new THREE.MeshStandardMaterial({ map: loadTexture('moon.jpg'), roughness: 1, metalness: 0 });
+        this.moonShade = patchMaterial(m, { shadow: true, red: true });
+        return m;
+      })(),
     );
     this.world.add(this.moon);
+    this.moonBasis = new THREE.Matrix4();
     this.sun = new THREE.Mesh(
       new THREE.SphereGeometry(SUN_DRAW_RADIUS, 48, 32),
       new THREE.MeshBasicMaterial({ color: '#ffd76a' }),
@@ -195,14 +218,21 @@ export class Overview {
     this.view('system');
   }
 
-  /** Swap the plain blue Earth for the map texture once the map data has loaded. */
+  /** Country borders and coastlines over the satellite image, once the map data has loaded. */
   setEarthMap() {
-    const tex = new THREE.CanvasTexture(makeEarthTextureCanvas(4096));
+    const tex = new THREE.CanvasTexture(makeBordersCanvas(4096));
     tex.colorSpace = THREE.SRGBColorSpace;
     tex.anisotropy = this.renderer.capabilities.getMaxAnisotropy();
-    this.earth.material.map = tex;
-    this.earth.material.color.set('#ffffff');
-    this.earth.material.needsUpdate = true;
+    this.borders = new THREE.Mesh(
+      new THREE.SphereGeometry(EARTH_RADIUS_KM * U * 1.0008, 128, 96),
+      new THREE.MeshBasicMaterial({ map: tex, transparent: true, depthWrite: false, opacity: 0.75 }),
+    );
+    this.borders.visible = this.showBorders ?? true;
+    this.earth.add(this.borders);
+  }
+  setBorders(on) {
+    this.showBorders = on;
+    if (this.borders) this.borders.visible = on;
   }
 
   /** Tabs: show both shadows, only the Moon's (solar) or only Earth's (lunar). */
@@ -352,6 +382,31 @@ export class Overview {
     this.moonUmbra.update(moonScene, d, mU, MOON_RADIUS_KM * U, (MOON_RADIUS_KM - (SUN_RADIUS_KM - MOON_RADIUS_KM) * (mU / U) / Dm) * U);
     this.moonPenumbra.update(moonScene, d, mL, MOON_RADIUS_KM * U, (MOON_RADIUS_KM + (SUN_RADIUS_KM + MOON_RADIUS_KM) * (mL / U) / Dm) * U);
 
+    // Per-pixel shadows on the surfaces (world space; Earth sits at the world origin).
+    const wm = this.world.matrixWorld;
+    const sunW = dirScene(sunDir).transformDirection(wm);
+    const mU_ = this.moonShade, eU_ = this.earthShade;
+    mU_.uO.value.set(0, 0, 0);
+    mU_.uD.value.copy(away).transformDirection(wm);
+    mU_.uR0.value = EARTH_SHADOW_RADIUS_KM * U;
+    mU_.uRs.value = SUN_RADIUS_KM * U;
+    mU_.uDist.value = D * U;
+    mU_.uOn.value = 1;
+    eU_.uO.value.copy(moonScene).applyMatrix4(wm);
+    eU_.uD.value.copy(d).transformDirection(wm);
+    eU_.uR0.value = MOON_RADIUS_KM * U;
+    eU_.uRs.value = SUN_RADIUS_KM * U;
+    eU_.uDist.value = Dm * U;
+    eU_.uOn.value = 1;
+    eU_.uSunW.value.copy(sunW);
+    // The Moon keeps its near side (longitude 0) toward Earth.
+    const toEarth = moonScene.clone().negate().normalize();
+    const north = new THREE.Vector3(0, 1, 0);
+    const zAx = new THREE.Vector3().crossVectors(toEarth, north).normalize();
+    const yAx = new THREE.Vector3().crossVectors(zAx, toEarth).normalize();
+    this.moonBasis.makeBasis(toEarth, yAx, zAx);
+    this.moon.quaternion.setFromRotationMatrix(this.moonBasis);
+
     const solarOn = state.solar.status !== 'none';
     const lunarOn = state.lunar.status !== 'none';
     this.moonUmbra.setActive(solarOn);
@@ -368,6 +423,7 @@ export class Overview {
       this.lastFollow = m;
     }
     this.controls.update();
+    this.tiles.update(this.camera);
     this.renderer.render(this.scene, this.camera);
     this.placeLabel('earth', new THREE.Vector3(0, 9, 0));
     this.placeLabel('moon', moonScene.clone().add(new THREE.Vector3(0, 4, 0)));

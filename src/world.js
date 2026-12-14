@@ -35,6 +35,20 @@ export async function loadWorld() {
 export const worldReady = () => simple !== null;
 
 /** Equirectangular texture (u: lon -180→180, v: lat 90→-90), as Three.js spheres expect. */
+/** Transparent texture with only coastlines and country borders, to lay over satellite imagery. */
+export function makeBordersCanvas(width = 4096) {
+  const height = width / 2;
+  const canvas = document.createElement('canvas');
+  canvas.width = width;
+  canvas.height = height;
+  const g = canvas.getContext('2d');
+  const proj = geoEquirectangular().scale(width / (2 * Math.PI)).translate([width / 2, height / 2]);
+  const path = geoPath(proj, g);
+  g.beginPath(); path(detailed.coast); g.strokeStyle = 'rgba(255,255,255,0.35)'; g.lineWidth = 1; g.stroke();
+  g.beginPath(); path(detailed.borders); g.strokeStyle = 'rgba(255,235,170,0.7)'; g.lineWidth = 1.3; g.stroke();
+  return canvas;
+}
+
 export function makeEarthTextureCanvas(width = 4096) {
   const height = width / 2;
   const canvas = document.createElement('canvas');
