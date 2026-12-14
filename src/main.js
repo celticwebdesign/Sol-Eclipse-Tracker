@@ -8,6 +8,7 @@ import { PathsMap } from './pathsmap.js';
 import { MoonView } from './moonview.js';
 import { TransitPage } from './transitpage.js';
 import { makeIcs, downloadIcs, calendarable } from './ics.js';
+import { Tour } from './tour.js';
 import { Overview } from './overview.js';
 import { ShadowPanel, fmtKm } from './panels.js';
 import { MissChart } from './chart.js';
@@ -482,6 +483,19 @@ function renderFamous() {
   }));
 }
 renderFamous();
+
+// ---------- Guided tour ----------
+const tour = new Tour({
+  setBody: (b) => { if (body !== b) setBody(b); },
+  setMode: (m) => { if (mode !== m) setMode(m); },
+  seek: (ms) => seek(ms),
+  setSpeed: (v) => setSpeed(v),
+  setPlaying: (p) => { sim.dir = 1; setPlaying(p); },
+  view: (name) => document.querySelector(`[data-view="${name}"]`)?.click(),
+  nextEvent: () => $('btn-next').click(),
+});
+$('tour-start').addEventListener('click', () => tour.start());
+if (params.get('tour') === '1') tour.start();
 
 // ---------- Main loop ----------
 function advance(realDtMs) {
