@@ -139,7 +139,7 @@ export class ShadowPanel {
     const ref = vec.norm(vec.add(toSun, vec.scale(geo.upVec, 0.5)));
     const refLL = latLonOf(ref, ax);
     const refXY = [X(vec.dot(ref, geo.rightVec) * EARTH_RADIUS_KM), Y(vec.dot(ref, geo.upVec) * EARTH_RADIUS_KM)];
-    drawGlobe(g, X(0), Y(0), EARTH_RADIUS_KM * k, centre, [refLL.lon, refLL.lat], refXY);
+    drawGlobe(g, X(0), Y(0), EARTH_RADIUS_KM * k, centre, [refLL.lon, refLL.lat], refXY, this.eclipsePath);
 
     if (!geo.facing) {
       this.caption.innerHTML = `The Moon is on the <b>far side</b> of Earth from the Sun, so its shadow points away from us.`;

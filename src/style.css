@@ -60,6 +60,9 @@ button:focus-visible, select:focus-visible, input:focus-visible { outline: 2px s
 .sw.lunar { background: var(--lunar); }
 .sw.above { background: var(--above); }
 .sw.below { background: var(--below); }
+.sw.path-centre { background: #ff3b1f; height: 3px; vertical-align: 3px; }
+.sw.path-limits { background: #ffd166; height: 3px; vertical-align: 3px; }
+.sw.path-partial { background: repeating-linear-gradient(90deg, rgba(255,220,150,0.8) 0 3px, transparent 3px 5px); height: 2px; vertical-align: 3px; }
 
 .side { grid-area: side; display: flex; flex-direction: column; gap: 14px; }
 .panel { width: 100%; aspect-ratio: 1 / 0.78; display: block; border-radius: 6px; cursor: zoom-in; }

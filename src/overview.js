@@ -3,7 +3,7 @@
 // 1 scene unit = 1000 km. Ecliptic (x, y, z) maps to scene (x, z, -y), so ecliptic north is up.
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
-import { makeEarthTextureCanvas } from './world.js';
+import { makeEarthTextureCanvas, PATH_COLORS } from './world.js';
 import { positions, EARTH_RADIUS_KM, EARTH_SHADOW_RADIUS_KM, MOON_RADIUS_KM, SUN_RADIUS_KM, vec } from './model.js';
 
 const U = 1 / 1000; // scene units per km
@@ -203,6 +203,37 @@ export class Overview {
     this.earth.material.map = tex;
     this.earth.material.color.set('#ffffff');
     this.earth.material.needsUpdate = true;
+  }
+
+  /** Show a solar eclipse ground track on the globe (null to clear). Lines ride with Earth's spin. */
+  setEclipsePath(ep) {
+    if (this.pathGroup) {
+      this.earth.remove(this.pathGroup);
+      this.pathGroup.traverse((o) => { o.geometry?.dispose(); o.material?.dispose(); });
+      this.pathGroup = null;
+    }
+    if (!ep) return;
+    const R = EARTH_RADIUS_KM * U * 1.004;
+    // SphereGeometry space: lon 0 → +X, lon 90°E → −Z, North Pole → +Y.
+    const local = ([lon, lat]) => {
+      const a = lon * Math.PI / 180, b = lat * Math.PI / 180;
+      return new THREE.Vector3(R * Math.cos(b) * Math.cos(a), R * Math.sin(b), -R * Math.cos(b) * Math.sin(a));
+    };
+    const group = new THREE.Group();
+    const add = (segs, color, opacity) => {
+      for (const seg of segs) {
+        const line = new THREE.Line(
+          new THREE.BufferGeometry().setFromPoints(seg.map(local)),
+          new THREE.LineBasicMaterial({ color, transparent: opacity < 1, opacity }),
+        );
+        group.add(line);
+      }
+    };
+    add(ep.penumbraLimits, '#ffdc96', 0.45);
+    add(ep.umbraLimits, PATH_COLORS.umbra, 0.95);
+    add(ep.centre, PATH_COLORS.centre, 1);
+    this.earth.add(group);
+    this.pathGroup = group;
   }
 
   makeLine(color, opacity, dashed) {

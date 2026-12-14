@@ -57,6 +57,7 @@
           <button data-view="earth">Earth</button>
           <button data-view="moon">Moon</button>
           <label class="check"><input id="lock" type="checkbox" checked /> Keep Sun on the right</label>
+          <label class="check"><input id="show-path" type="checkbox" checked /> Eclipse path</label>
         </div>
       </div>
       <div id="three" class="three">
@@ -65,6 +66,7 @@
           <div><i class="sw solar"></i> Moon's shadow</div>
           <div><i class="sw lunar"></i> Earth's shadow</div>
           <div><i class="sw above"></i> Moon's orbit above / <i class="sw below"></i> below Earth's orbital plane</div>
+          <div><i class="sw path-centre"></i> Eclipse path centre, <i class="sw path-limits"></i> total/annular limits, <i class="sw path-partial"></i> partial limits</div>
           <div class="note">Earth and Moon: true sizes, distances and shadow widths. Sun: much closer and smaller than real. Drag to rotate, scroll to zoom.</div>
         </div>
       </div>
@@ -81,7 +83,7 @@
         <canvas id="panel-lunar" class="panel"></canvas>
         <p id="cap-lunar" class="caption"></p>
       </section>
-      <p class="hint">Both views look straight down the shadow, with north up. Scroll on them to zoom.</p>
+      <p class="hint">Both views look straight down the shadow, with north up. Scroll on them to zoom. Around a solar eclipse, the red line is the centre of its path, yellow lines bound totality (or annularity), and dashed lines bound where it is partial.</p>
     </aside>
 
     <section class="card chart-card">

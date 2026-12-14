@@ -59,7 +59,7 @@ const ortho = geoOrthographic().clipAngle(90).precision(0.5);
  * the viewer), with a screen rotation so that `refPoint` (lon, lat) lands at screen position `refXY`.
  * cx, cy, r: disc centre and radius in px.
  */
-export function drawGlobe(g, cx, cy, r, centre, refLonLat, refXY) {
+export function drawGlobe(g, cx, cy, r, centre, refLonLat, refXY, eclipsePath = null) {
   if (!simple) {
     g.fillStyle = MAP_COLORS.ocean;
     g.beginPath(); g.arc(cx, cy, r, 0, Math.PI * 2); g.fill();
@@ -87,6 +87,20 @@ export function drawGlobe(g, cx, cy, r, centre, refLonLat, refXY) {
   g.beginPath(); path(geoGraticule10()); g.strokeStyle = MAP_COLORS.graticule; g.lineWidth = 0.6; g.stroke();
   g.beginPath(); path(simple.land); g.fillStyle = MAP_COLORS.land; g.fill();
   g.beginPath(); path(simple.borders); g.strokeStyle = MAP_COLORS.border; g.lineWidth = 0.5; g.stroke();
+  if (eclipsePath) drawPath(g, path, eclipsePath);
   g.beginPath(); path({ type: 'Sphere' }); g.strokeStyle = 'rgba(160,200,255,0.6)'; g.lineWidth = 1; g.stroke();
+  g.restore();
+}
+
+export const PATH_COLORS = { centre: '#ff3b1f', umbra: '#ffd166', penumbra: 'rgba(255, 220, 150, 0.55)' };
+
+function drawPath(g, path, ep) {
+  const ml = (segs) => ({ type: 'MultiLineString', coordinates: segs });
+  g.save();
+  g.setLineDash([3, 3]);
+  g.beginPath(); path(ml(ep.penumbraLimits)); g.strokeStyle = PATH_COLORS.penumbra; g.lineWidth = 1; g.stroke();
+  g.setLineDash([]);
+  g.beginPath(); path(ml(ep.umbraLimits)); g.strokeStyle = PATH_COLORS.umbra; g.lineWidth = 1.2; g.stroke();
+  g.beginPath(); path(ml(ep.centre)); g.strokeStyle = PATH_COLORS.centre; g.lineWidth = 1.8; g.stroke();
   g.restore();
 }

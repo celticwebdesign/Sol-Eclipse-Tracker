@@ -6,6 +6,7 @@ import { MissChart } from './chart.js';
 import { Timeline } from './timeline.js';
 import { resetBudget } from './samples.js';
 import { loadWorld } from './world.js';
+import { pathFor } from './path.js';
 
 const $ = (id) => document.getElementById(id);
 const DAY = 86400e3;
@@ -202,6 +203,26 @@ function renderBanner(state) {
   } else b.hidden = true;
 }
 
+// ---------- Eclipse path ----------
+const PATH_SHOW_WITHIN = 2 * DAY; // show a solar eclipse's track from 2 days before to 2 days after
+let shownPathKey = null;
+function updateEclipsePath() {
+  let pick = null;
+  if ($('show-path').checked) {
+    const i = nextEclipseIndex(sim.ms);
+    for (const e of [catalogue[i - 1], catalogue[i], catalogue[i + 1]]) {
+      if (e && e.type === 'solar' && Math.abs(e.peak - sim.ms) < PATH_SHOW_WITHIN) { pick = e; break; }
+    }
+  }
+  const key = pick ? pick.peak.getTime() : null;
+  if (key === shownPathKey) return;
+  shownPathKey = key;
+  const ep = pick ? pathFor(pick) : null;
+  overview.setEclipsePath(ep);
+  solarPanel.eclipsePath = ep;
+}
+$('show-path').addEventListener('change', updateEclipsePath);
+
 // ---------- Main loop ----------
 function advance(realDtMs) {
   if (!sim.playing) return;
@@ -232,6 +253,7 @@ function loop(now) {
   advance(dt);
   resetBudget(400);
 
+  updateEclipsePath();
   const state = getState(new Date(sim.ms));
   overview.update(state);
   solarPanel.draw(state);

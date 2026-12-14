@@ -34,6 +34,11 @@ Connect the repo in Netlify, or drag the `dist/` folder onto Netlify's deploy pa
   package). It builds the 3D globe texture (50m detail) and draws the 2D panel map
   (110m detail). Loaded after the page appears. Earth's tilt and daily spin come from
   `earthAxes()` in the model (sidereal time + precession/nutation).
+- **`src/path.js`**: a solar eclipse's ground track, sampled every minute. It gives the
+  centre line (where the shadow axis meets Earth), the total/annular limits (rays offset by
+  the umbra radius, perpendicular to the shadow's motion) and the partial limits (the same
+  with the penumbra radius). It is drawn on the globe and in the Moon's-shadow panel, from
+  2 days before a solar eclipse to 2 days after.
 - **`src/chart.js`**: the "near misses" chart, showing the gap between each shadow's edge and
   the body it could fall on, sampled hourly.
 - **`src/timeline.js`**: the eclipse timeline strip.
