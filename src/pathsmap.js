@@ -75,7 +75,7 @@ export class PathsMap {
     const [a, b] = this.range;
     const n = this.items.length;
     const left = this.pending.length ? ` (drawing ${n - this.pending.length} of ${n}…)` : '';
-    return `${eraYear(a)} – ${eraYear(b)}: ${n} total, annular and hybrid eclipses${left}; ${this.partials} partial-only not shown`;
+    return `${eraYear(a)} – ${eraYear(b)}: ${n} total and annular eclipses${left}; ${this.partials} partial-only not shown`;
   }
 
   draw() {

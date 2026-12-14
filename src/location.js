@@ -22,10 +22,34 @@ export function localSolarEclipses(loc, fromMs, count = 3) {
         totalEnd: e.total_end ? { ms: e.total_end.time.date.getTime(), alt: e.total_end.altitude } : null,
         partialEnd: { ms: e.partial_end.time.date.getTime(), alt: e.partial_end.altitude },
       });
+      out[out.length - 1].visible = visiblePart(loc, out[out.length - 1]);
       e = Astronomy.NextLocalSolarEclipse(e.peak.time, observer(loc));
     }
   } catch (err) { /* outside the library's range */ }
   return out;
+}
+
+/**
+ * What can actually be seen: the eclipse may start or end below the horizon.
+ * { obscuration (max while the Sun is up), from, to (ms, Sun up), when: 'whole'|'sunrise'|'sunset'|'both', totality: bool }
+ */
+function visiblePart(loc, e) {
+  const up = (x) => x.alt > 0;
+  if (up(e.partialBegin) && up(e.peak) && up(e.partialEnd)) {
+    return { obscuration: e.obscuration, from: e.partialBegin.ms, to: e.partialEnd.ms, when: 'whole', totality: !!e.totalBegin };
+  }
+  let best = 0, from = null, to = null;
+  const n = 90;
+  for (let i = 0; i <= n; i++) {
+    const t = e.partialBegin.ms + ((e.partialEnd.ms - e.partialBegin.ms) * i) / n;
+    const sv = skyView(loc, t);
+    if (sv.sun.alt <= 0) continue;
+    from ??= t; to = t;
+    best = Math.max(best, obscuration(sv.sun.radiusDeg, sv.moon.radiusDeg, sv.sepDeg));
+  }
+  const when = up(e.partialBegin) && !up(e.partialEnd) ? 'sunset' : !up(e.partialBegin) && up(e.partialEnd) ? 'sunrise' : 'both';
+  const totality = !!e.totalBegin && (e.totalBegin.alt > 0 || e.totalEnd.alt > 0);
+  return { obscuration: best, from, to, when, totality };
 }
 
 /** Altitude (deg) of a body seen from loc at ms (with refraction). */

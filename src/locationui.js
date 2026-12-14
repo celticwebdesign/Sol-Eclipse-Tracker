@@ -9,6 +9,24 @@ const KEY = 'sol-eclipse-location';
 const $ = (id) => document.getElementById(id);
 const KIND = { total: 'Total', annular: 'Annular', partial: 'Partial', penumbral: 'Penumbral' };
 
+/** "Total solar eclipse (100% of the Sun covered)", honest about what is above the horizon. */
+function solarTitle(e) {
+  const v = e.visible;
+  const kind = v.when === 'whole' || v.totality ? KIND[e.kind] : 'Partial';
+  return `${kind} solar eclipse (${Math.round(v.obscuration * 100)}% of the Sun covered${v.when === 'whole' ? '' : ` at ${v.when === 'sunrise' ? 'sunrise' : v.when === 'sunset' ? 'sunset' : 'most'}`})`;
+}
+function solarDetail(e) {
+  const v = e.visible;
+  const t = (ms) => formatDate(ms, { withTime: true });
+  if (v.when === 'whole') {
+    const tot = e.totalBegin ? ` · ${e.kind === 'annular' ? 'ring of fire' : 'totality'} ${Math.round((e.totalEnd.ms - e.totalBegin.ms) / 1000)} s` : '';
+    return `Starts ${t(e.partialBegin.ms)} · greatest ${t(e.peak.ms)} (Sun ${Math.round(e.peak.alt)}° up)${tot}`;
+  }
+  if (v.when === 'sunrise') return `The Sun rises already eclipsed, ${t(v.from)}; the eclipse ends ${t(e.partialEnd.ms)}`;
+  if (v.when === 'sunset') return `Starts ${t(e.partialBegin.ms)}; the Sun sets still eclipsed, ${t(v.to)}`;
+  return `Seen low in the sky ${t(v.from)} to ${t(v.to)}; the middle of the eclipse is below the horizon`;
+}
+
 export function loadLocation() {
   try { const l = JSON.parse(localStorage.getItem(KEY)); return l && Number.isFinite(l.lat) && Number.isFinite(l.lon) ? l : null; } catch { return null; }
 }
@@ -87,9 +105,9 @@ export class LocationCard {
     };
     const items = [];
     for (const e of this.solar) {
-      const tot = e.totalBegin ? ` · ${e.kind === 'annular' ? 'ring of fire' : 'totality'} ${Math.round((e.totalEnd.ms - e.totalBegin.ms) / 1000)} s` : '';
-      items.push([e.peak.ms, li(`<span class="solar-ico">☀</span> <b>${KIND[e.kind]} solar eclipse</b>: ${Math.round(e.obscuration * 100)}% of the Sun covered
-        <small>Starts ${when(e.partialBegin.ms)} · greatest ${when(e.peak.ms)} (Sun ${Math.round(e.peak.alt)}° up)${tot}</small>`, e.partialBegin.ms, e.partialEnd.ms)]);
+      if (!e.visible.from) continue;
+      items.push([e.peak.ms, li(`<span class="solar-ico">☀</span> <b>${solarTitle(e)}</b>
+        <small>${solarDetail(e)}</small>`, e.partialBegin.ms, e.partialEnd.ms)]);
     }
     for (const { e, moonAltAtPeak, upFrac } of this.lunar) {
       const p = e.peak.getTime();
@@ -109,20 +127,21 @@ export class LocationCard {
       this.lunar = localLunarEclipses(this.loc, this.getCatalogue(), ms - 86400e3, 3);
     }
     const where = `${this.loc.lat.toFixed(2)}, ${this.loc.lon.toFixed(2)}`;
+    const idPlace = `${this.loc.lat.toFixed(2)}_${this.loc.lon.toFixed(2)}`;
     const ev = [];
     for (const e of this.solar || []) {
-      const tot = e.totalBegin ? ` ${e.kind === 'annular' ? 'Ring of fire' : 'Totality'} ${formatDate(e.totalBegin.ms, { withTime: true })} to ${formatDate(e.totalEnd.ms, { withTime: true })}.` : '';
+      if (!e.visible.from) continue;
       ev.push({
-        uid: `local-solar-${e.peak.ms}-${where}`, start: e.partialBegin.ms, end: e.partialEnd.ms,
-        title: `${KIND[e.kind]} solar eclipse (${Math.round(e.obscuration * 100)}% of the Sun covered here)`,
-        description: `Greatest ${formatDate(e.peak.ms, { withTime: true })}, Sun ${Math.round(e.peak.alt)}° up.${tot} Never look at the Sun without proper eclipse glasses. Watch it in 3D: ${linkAt(e.peak.ms)}`,
+        uid: `local-solar-${e.peak.ms}-${idPlace}`, start: e.visible.from, end: e.visible.to,
+        title: solarTitle(e),
+        description: `${solarDetail(e)}. Never look at the Sun without proper eclipse glasses. Watch it in 3D: ${linkAt(e.peak.ms)}`,
         location: where,
       });
     }
     for (const { e, moonAltAtPeak } of this.lunar || []) {
       const p = e.peak.getTime(), sd = (e.sdPenumMin || 150) * 60e3;
       ev.push({
-        uid: `local-lunar-${p}-${where}`, start: p - sd, end: p + sd,
+        uid: `local-lunar-${p}-${idPlace}`, start: p - sd, end: p + sd,
         title: `${KIND[e.kind]} lunar eclipse`,
         description: `Greatest ${formatDate(p, { withTime: true })}, Moon ${Math.round(moonAltAtPeak)}° up here.${e.sdTotalMin ? ` Totality ${Math.round(e.sdTotalMin * 2)} min.` : ''} Watch it in 3D: ${linkAt(p, '&show=lunar')}`,
         location: where,

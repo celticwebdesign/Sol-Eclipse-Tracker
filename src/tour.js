@@ -10,12 +10,12 @@ const STEPS = [
   {
     target: '#earth-page .overview', title: 'Why not every month?',
     text: 'The Moon\'s orbit is tilted about 5° to ours. Seen side-on, the Moon usually passes above or below the shadows. Only when the tilt\'s crossing points (the nodes) line up with the Sun, twice a year, can the shadows land.',
-    go: (a) => { a.view('edge'); a.setSpeed(21600); },
+    go: (a) => { a.setBody('earth'); a.setMode('both'); a.view('edge'); a.setSpeed(21600); a.setPlaying(true); },
   },
   {
     target: '.chart-card', title: 'Near misses',
     text: 'Every new and full Moon the shadow sweeps past. This chart is the gap between each shadow and the body it could hit. When a dip goes below the red line, there is an eclipse.',
-    go: (a) => { a.setSpeed(21600); },
+    go: (a) => { a.setBody('earth'); a.setMode('both'); a.setSpeed(21600); a.setPlaying(true); },
   },
   {
     target: '#panel-solar', title: 'A total solar eclipse',
@@ -25,12 +25,12 @@ const STEPS = [
   {
     target: '.map-card', title: 'Every path, decade by decade',
     text: 'The paths of all the total and annular eclipses around the date you\'re viewing. Hover one for its date, click it to watch. Switch to a century to see how they criss-cross the world.',
-    go: () => {},
+    go: (a) => { a.setBody('earth'); a.setMode('both'); a.seek(Date.parse('2027-08-02T09:30Z')); a.setSpeed(600); a.setPlaying(true); },
   },
   {
     target: '.loc-card', title: 'From where you are',
     text: 'Pick your place (your browser\'s location, typed in, or a click on the map) to see which eclipses you can actually see, with times, and the Sun and Moon in your own sky. It stays in your browser only.',
-    go: () => {},
+    go: (a) => { a.setBody('earth'); a.setMode('both'); a.seek(Date.parse('2027-08-02T09:30Z')); a.setSpeed(600); a.setPlaying(true); },
   },
   {
     target: '#panel-lunar', title: 'A total lunar eclipse',
@@ -40,17 +40,17 @@ const STEPS = [
   {
     target: '.moonview-card', title: 'The same moment, from the Moon',
     text: 'Standing on the Moon you\'d see the Earth cover the Sun, ringed in red by every sunrise and sunset on Earth at once. That ring is the light that reddens the Moon.',
-    go: () => {},
+    go: (a) => { a.setBody('earth'); a.setMode('both'); a.seek(Date.parse('2025-09-07T18:05Z')); a.setSpeed(60); a.setPlaying(true); },
   },
   {
     target: '.saros-card', title: 'Eclipse families',
     text: 'Every 18 years, 11 days and 8 hours the Sun, Moon and nodes line up almost exactly again, so eclipses come in families (Saros series) of 70 or so, each a third of the world further west.',
-    go: () => {},
+    go: (a) => { a.setBody('earth'); a.setMode('both'); a.seek(Date.parse('2025-09-07T18:11Z')); a.setSpeed(60); a.setPlaying(true); },
   },
   {
     target: '.famous-card', title: 'Eclipses in history',
     text: 'Eclipses dated battles and calendars and tested Einstein. Watch the ones on this list as they happened, back to 763 BC. The further back, the less certain the times: see the accuracy note.',
-    go: () => {},
+    go: (a) => { a.setBody('earth'); a.setMode('both'); a.seek(Date.parse('2025-09-07T18:11Z')); a.setSpeed(60); a.setPlaying(true); },
   },
   {
     target: '#planet-page .overview', title: 'Eclipses on other worlds',
@@ -111,13 +111,12 @@ export class Tour {
     this.el.querySelector('p').textContent = s.text;
     this.el.querySelector('[data-t=back]').disabled = i === 0;
     this.el.querySelector('[data-t=next]').textContent = i === STEPS.length - 1 ? 'Finish' : 'Next';
-    // Let the tab switch lay the page out before scrolling to the target.
-    requestAnimationFrame(() => {
-      const t = document.querySelector(s.target);
-      if (!t) return;
+    // Scroll a moment later, once the tab switch has laid the page out.
+    const t = document.querySelector(s.target);
+    if (t) {
       t.classList.add('tour-focus');
-      t.scrollIntoView({ behavior: 'smooth', block: 'center' });
-    });
+      setTimeout(() => t.scrollIntoView({ behavior: 'smooth', block: 'center' }), 30);
+    }
     this.el.querySelector('[data-t=next]').focus({ preventScroll: true });
   }
 
