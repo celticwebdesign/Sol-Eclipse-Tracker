@@ -132,3 +132,4 @@ body[data-body="earth"] .planet-only { display: none !important; }
   .planet-grid { grid-template-areas: "overview" "side" "facts" "list" "timeline"; }
 }
 .banner.planet { background: #221433; border-color: #c08bff; color: #ead9ff; }
+.loading[hidden] { display: none; }

@@ -16,4 +16,5 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm run check:model
+      - run: npm run check:moons
       - run: npm run build

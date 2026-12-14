@@ -1,0 +1,3 @@
+#!/bin/zsh
+# usage: hz.sh out cmd center start stop step
+curl -s -G "https://ssd.jpl.nasa.gov/api/horizons.api" --data-urlencode "format=text" --data-urlencode "COMMAND='$2'" --data-urlencode "EPHEM_TYPE='VECTORS'" --data-urlencode "CENTER='$3'" --data-urlencode "START_TIME='$4'" --data-urlencode "STOP_TIME='$5'" --data-urlencode "STEP_SIZE='$6'" --data-urlencode "VEC_TABLE='1'" --data-urlencode "VEC_CORR='NONE'" --data-urlencode "REF_SYSTEM='ICRF'" --data-urlencode "REF_PLANE='FRAME'" --data-urlencode "OUT_UNITS='KM-S'" --data-urlencode "CSV_FORMAT='YES'" --data-urlencode "OBJ_DATA='NO'" --data-urlencode "TIME_TYPE='TDB'" -o "$1"

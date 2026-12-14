@@ -148,7 +148,9 @@ export class PlanetPage {
       const cand = c.events.filter((e) => (dir > 0 ? e.start > ms + 60e3 : e.start < ms - 60e3));
       if (cand.length) return dir > 0 ? cand[0] : cand[cand.length - 1];
     }
-    const t = findSeason(this.sys, ms + dir * 60 * DAY, dir);
+    let t = findSeason(this.sys, ms + dir * 60 * DAY, dir, 160);
+    // Fitted orbits are only valid 1950–2100.
+    if (t !== null && this.sys.source === 'fitted' && (t < Date.UTC(1950, 0, 1) || t > Date.UTC(2100, 0, 1))) t = null;
     if (t === null) return null;
     for (let k = 0; k <= 30; k++) {
       const i = c.idx(t) + dir * k;
@@ -172,9 +174,9 @@ export class PlanetPage {
     this.cache.warm(ms);
     this.scene.update(st, ms, (i, t) => this.sampleOrbit(i, t));
     this.scene.render();
-    const half = { mars: 3, jupiter: 2.2, saturn: 2.6, pluto: 20 }[sys.id];
+    const half = { mars: 3, jupiter: 2.2, saturn: 2.6, pluto: 2.4 }[sys.id];
     const statusSun = this.sunPanel.draw(sys, st, half);
-    const wide = { mars: 4, jupiter: 3, saturn: 3.2, pluto: 20 }[sys.id];
+    const wide = { mars: 4, jupiter: 3, saturn: 3.2, pluto: 4 }[sys.id];
     this.earthPanel.draw(sys, st, wide);
     this.drawStrip(ms);
     this.state = st;

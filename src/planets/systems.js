@@ -5,14 +5,9 @@ import * as Astronomy from 'astronomy-engine';
 const KM = Astronomy.KM_PER_AU;
 
 // Fitted orbits for Mars, Saturn and Pluto moons (built from JPL Horizons) are loaded lazily.
-// import.meta.glob (Vite) returns {} if the file isn't there, so the app still runs without it.
-// In Node (check scripts) import.meta.glob doesn't exist: scripts call setFittedOrbits() instead.
-const fittedModules = typeof import.meta.glob === 'function' ? import.meta.glob('./moonOrbits.js') : {};
 let fitted = null;
 export async function loadFittedOrbits() {
-  const loader = fittedModules['./moonOrbits.js'];
-  if (!loader) return null;
-  fitted = await loader();
+  fitted ||= await import('./moonOrbits.js');
   return fitted;
 }
 export const fittedReady = () => fitted !== null;
