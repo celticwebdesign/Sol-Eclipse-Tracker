@@ -234,6 +234,22 @@ export class Overview {
     this.borders.visible = this.showBorders ?? true;
     this.earth.add(this.borders);
   }
+  /** A marker on the globe for the user's chosen place (null to remove). */
+  setLocation(loc) {
+    if (this.locMark) { this.earth.remove(this.locMark); this.locMark = null; }
+    if (!loc) return;
+    const R = EARTH_RADIUS_KM * U * 1.002;
+    const lat = (loc.lat * Math.PI) / 180, lon = (loc.lon * Math.PI) / 180;
+    const g = new THREE.Group();
+    const dot = new THREE.Mesh(new THREE.SphereGeometry(0.05, 16, 12), new THREE.MeshBasicMaterial({ color: '#ff4fd8' }));
+    const ring = new THREE.Sprite(new THREE.SpriteMaterial({ map: ringTexture(), color: '#ff4fd8', sizeAttenuation: false, depthTest: false, transparent: true }));
+    ring.scale.set(0.025, 0.025, 1);
+    g.add(dot, ring);
+    g.position.set(R * Math.cos(lat) * Math.cos(lon), R * Math.sin(lat), -R * Math.cos(lat) * Math.sin(lon));
+    this.locMark = g;
+    this.earth.add(g);
+  }
+
   setBorders(on) {
     this.showBorders = on;
     if (this.borders) this.borders.visible = on;

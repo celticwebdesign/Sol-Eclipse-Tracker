@@ -3,6 +3,7 @@ import { eclipsesBetween } from './eclipses.js';
 import { loadCatalogue } from './catalogue.js';
 import { formatDate, toIsoLike, parseIsoLike, yearOf } from './dates.js';
 import { FAMOUS_ECLIPSES } from './famous.js';
+import { LocationCard, loadLocation } from './locationui.js';
 import { Overview } from './overview.js';
 import { ShadowPanel, fmtKm } from './panels.js';
 import { MissChart } from './chart.js';
@@ -381,6 +382,14 @@ function renderSats() {
   $('sats-list').innerHTML = rows.map((r) => `<li><i class="dot ${r.tel ? 'tel' : r.status}"></i> <b>${r.name}</b><small>${r.text}</small></li>`).join('');
 }
 
+// ---------- Your location ----------
+const locationCard = new LocationCard({
+  getCatalogue: () => catalogue,
+  onWatch: (start, end) => { if (body !== 'earth') setBody('earth'); jumpToWindow(start, end); },
+  onChange: (loc) => overview.setLocation(loc),
+});
+overview.setLocation(loadLocation());
+
 // ---------- Famous eclipses ----------
 function renderFamous() {
   const ol = $('famous-list');
@@ -470,6 +479,7 @@ function loop(now) {
     renderList();
     renderSaros();
     renderSats();
+    locationCard.frame(sim.ms);
     $('tile-status').textContent = overview.tiles.status ? `Satellite imagery: ${overview.tiles.status === 'loading' ? 'loading…' : overview.tiles.status}` : '';
     document.querySelectorAll('[data-rel]').forEach((el) => { el.textContent = fmtRel(Number(el.dataset.rel) - sim.ms); });
   }

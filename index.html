@@ -215,6 +215,33 @@
       <canvas id="timeline" class="timeline"></canvas>
     </section>
 
+    <section class="card loc-card">
+      <div class="card-head"><h2>Your location</h2><span id="loc-where" class="sub"></span></div>
+      <div class="loc-grid">
+        <div>
+          <div class="loc-controls">
+            <button id="loc-gps" type="button">Use my location</button>
+            <form id="loc-form" class="loc-form">
+              <label>Lat <input id="loc-lat" inputmode="decimal" size="7" placeholder="51.5" /></label>
+              <label>Lon <input id="loc-lon" inputmode="decimal" size="7" placeholder="-0.12" /></label>
+              <button type="submit">Set</button>
+            </form>
+            <button id="loc-clear" type="button" hidden>Forget</button>
+          </div>
+          <p id="loc-msg" class="caption"></p>
+          <p class="caption">Or click anywhere on the eclipse paths map. Your place stays in this browser: it is never put in shared links or sent anywhere.</p>
+          <div id="loc-body" hidden>
+            <h3 class="mini">Next eclipses you can see from here</h3>
+            <ol id="loc-list" class="eclipse-list loc-list"></ol>
+          </div>
+        </div>
+        <div>
+          <h3 class="mini">Your sky right now <span class="sub">(true sizes; scroll to zoom)</span></h3>
+          <canvas id="sky" class="sky"></canvas>
+        </div>
+      </div>
+    </section>
+
     <section class="card sats-card">
       <div class="card-head"><h2>Satellites &amp; telescopes</h2><span id="sats-head" class="sub"></span></div>
       <p class="intro">Satellites pass through Earth's shadow too: the ISS spends about a third of every 93-minute orbit in it. Geostationary satellites only reach it around the equinoxes, near local midnight. Telescopes far out at L1 and L2 never reach the full shadow.</p>

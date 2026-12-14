@@ -47,6 +47,7 @@ body:not([data-mode="both"]) .only-both { display: none; }
   "overview side"
   "chart facts"
   "timeline list"
+  "loc loc"
   "sats sats"
   "saros famous"; }
 .card { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 12px; min-width: 0; }
@@ -108,7 +109,7 @@ body:not([data-mode="both"]) .only-both { display: none; }
 .foot { padding: 4px 20px 24px; color: var(--muted); font-size: 12px; }
 
 @media (max-width: 1000px) {
-  .grid { grid-template-columns: minmax(0, 1fr); grid-template-areas: "overview" "side" "chart" "facts" "list" "timeline" "sats" "saros" "famous"; }
+  .grid { grid-template-columns: minmax(0, 1fr); grid-template-areas: "overview" "side" "chart" "facts" "list" "timeline" "loc" "sats" "saros" "famous"; }
   .three { min-height: 420px; }
   .clock { margin-left: 0; text-align: left; }
   .controls { position: static; }
@@ -164,3 +165,16 @@ body[data-body="earth"] .planet-only { display: none !important; }
 .dot.sunlit { background: #f4f1e0; } .dot.penumbra { background: #ffb04d; } .dot.umbra { background: #4f6dff; } .dot.tel { border: 2px solid #c08bff; }
 .label-sat { font-size: 11px; color: #e8eefc; opacity: 0.85; }
 .label-tel { font-size: 11px; color: #d9b8ff; }
+
+.loc-card { grid-area: loc; }
+.loc-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 360px); gap: 16px; }
+@media (max-width: 800px) { .loc-grid { grid-template-columns: minmax(0, 1fr); } }
+.loc-controls { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.loc-form { display: flex; gap: 6px; align-items: center; }
+.loc-form label { color: var(--muted); font-size: 12px; }
+.loc-form input { width: 7ch; }
+.mini { font-size: 12px; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); margin: 10px 0 6px; font-weight: 600; }
+.sky { width: 100%; aspect-ratio: 1 / 0.8; display: block; border-radius: 6px; cursor: zoom-in; }
+.loc-list { max-height: 260px; }
+.loc-list li { display: flex; gap: 10px; align-items: center; justify-content: space-between; padding: 6px 0; border-bottom: 1px solid var(--line); }
+.loc-list li small { display: block; color: var(--muted); font-size: 11px; }
