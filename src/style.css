@@ -49,7 +49,7 @@ body:not([data-mode="both"]) .only-both { display: none; }
   "timeline list"
   "map map"
   "loc loc"
-  "sats sats"
+  "sats moonview"
   "saros famous"; }
 .card { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 12px; min-width: 0; }
 .card-head { display: flex; align-items: baseline; gap: 10px; margin-bottom: 8px; flex-wrap: wrap; }
@@ -110,7 +110,7 @@ body:not([data-mode="both"]) .only-both { display: none; }
 .foot { padding: 4px 20px 24px; color: var(--muted); font-size: 12px; }
 
 @media (max-width: 1000px) {
-  .grid { grid-template-columns: minmax(0, 1fr); grid-template-areas: "overview" "side" "chart" "facts" "list" "timeline" "map" "loc" "sats" "saros" "famous"; }
+  .grid { grid-template-columns: minmax(0, 1fr); grid-template-areas: "overview" "side" "chart" "facts" "list" "timeline" "map" "loc" "moonview" "sats" "saros" "famous"; }
   .three { min-height: 420px; }
   .clock { margin-left: 0; text-align: left; }
   .controls { position: static; }
@@ -186,3 +186,6 @@ body[data-body="earth"] .planet-only { display: none !important; }
 .paths-map { width: 100%; aspect-ratio: 2 / 1; display: block; border-radius: 6px; cursor: crosshair; }
 .map-tip { position: absolute; left: 0; top: 0; pointer-events: none; background: rgba(8,12,24,.92); border: 1px solid var(--line); border-radius: 6px; padding: 4px 8px; font-size: 12px; max-width: 300px; white-space: normal; z-index: 2; }
 .swatch { display: inline-block; width: 14px; height: 3px; vertical-align: middle; border-radius: 2px; }
+
+.moonview-card { grid-area: moonview; }
+.moon-view { width: 100%; aspect-ratio: 1 / 0.8; display: block; border-radius: 6px; cursor: zoom-in; }

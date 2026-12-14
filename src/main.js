@@ -5,6 +5,7 @@ import { formatDate, toIsoLike, parseIsoLike, yearOf } from './dates.js';
 import { FAMOUS_ECLIPSES } from './famous.js';
 import { LocationCard, loadLocation } from './locationui.js';
 import { PathsMap } from './pathsmap.js';
+import { MoonView } from './moonview.js';
 import { Overview } from './overview.js';
 import { ShadowPanel, fmtKm } from './panels.js';
 import { MissChart } from './chart.js';
@@ -390,6 +391,8 @@ const locationCard = new LocationCard({
   onChange: (loc) => { overview.setLocation(loc); pathsMap.setLocation(loc); },
 });
 
+const moonView = new MoonView($('moon-view'), $('moon-view-text'));
+
 // ---------- Eclipse paths map ----------
 const pathsMap = new PathsMap($('paths-map'), {
   getCatalogue: () => catalogue,
@@ -491,7 +494,7 @@ function loop(now) {
   timeline.draw(sim.ms, shown);
 
   renderBanner(state);
-  if (body === "earth") renderMap();
+  if (body === "earth") { renderMap(); moonView.draw(state); }
   if (frame % 10 === 0) {
     renderFacts(state);
     renderList();
