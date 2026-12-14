@@ -101,6 +101,9 @@ loadWorld().then(() => overview.setEarthMap()).catch((err) => console.error('Map
 document.querySelectorAll('[data-view]').forEach((b) => b.addEventListener('click', () => overview.view(b.dataset.view)));
 $('lock').addEventListener('change', (e) => { overview.lockToSun = e.target.checked; });
 $('show-borders').addEventListener('change', (e) => overview.setBorders(e.target.checked));
+$('show-sats').addEventListener('change', (e) => { overview.sats.showSats = e.target.checked; });
+$('show-all-sats').addEventListener('change', (e) => { if (e.target.checked) { $('show-sats').checked = true; overview.sats.showSats = true; } overview.sats.setAllActive(e.target.checked); });
+$('show-tel').addEventListener('change', (e) => { overview.sats.showTelescopes = e.target.checked; });
 
 // ---------- Tabs ----------
 const tabs = [...document.querySelectorAll('.tabs [role="tab"]')];
@@ -367,6 +370,17 @@ function renderSaros() {
   $('saros-text').innerHTML = `The ${e.peak > sim.ms ? 'next' : 'latest'} eclipse here, <b>${formatDate(e.peak.getTime())}</b>, is number <b>${n}</b> of ${members.length} in this family${trunc}: from ${formatDate(first.peak.getTime())} to ${formatDate(last.peak.getTime())}. Click any square to watch that eclipse. Numbers near the ends of a family are approximate.`;
 }
 
+// ---------- Satellites & telescopes ----------
+function renderSats() {
+  const L = overview.sats;
+  const rows = L.rows(sim.ms);
+  const inRange = L.inRange(sim.ms);
+  $('sats-head').textContent = L.status || (L.sats.length
+    ? (inRange ? `${L.sats.length.toLocaleString('en-GB')} satellites (CelesTrak orbits, updated every few hours)` : `Satellite positions are only known for a few days around today (${formatDate(Date.now())}); telescopes are shown from JPL tables`)
+    : '');
+  $('sats-list').innerHTML = rows.map((r) => `<li><i class="dot ${r.tel ? 'tel' : r.status}"></i> <b>${r.name}</b><small>${r.text}</small></li>`).join('');
+}
+
 // ---------- Famous eclipses ----------
 function renderFamous() {
   const ol = $('famous-list');
@@ -455,6 +469,7 @@ function loop(now) {
     renderFacts(state);
     renderList();
     renderSaros();
+    renderSats();
     $('tile-status').textContent = overview.tiles.status ? `Satellite imagery: ${overview.tiles.status === 'loading' ? 'loading…' : overview.tiles.status}` : '';
     document.querySelectorAll('[data-rel]').forEach((el) => { el.textContent = fmtRel(Number(el.dataset.rel) - sim.ms); });
   }

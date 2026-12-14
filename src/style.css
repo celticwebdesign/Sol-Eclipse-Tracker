@@ -47,6 +47,7 @@ body:not([data-mode="both"]) .only-both { display: none; }
   "overview side"
   "chart facts"
   "timeline list"
+  "sats sats"
   "saros famous"; }
 .card { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 12px; min-width: 0; }
 .card-head { display: flex; align-items: baseline; gap: 10px; margin-bottom: 8px; flex-wrap: wrap; }
@@ -107,7 +108,7 @@ body:not([data-mode="both"]) .only-both { display: none; }
 .foot { padding: 4px 20px 24px; color: var(--muted); font-size: 12px; }
 
 @media (max-width: 1000px) {
-  .grid { grid-template-columns: minmax(0, 1fr); grid-template-areas: "overview" "side" "chart" "facts" "list" "timeline" "saros" "famous"; }
+  .grid { grid-template-columns: minmax(0, 1fr); grid-template-areas: "overview" "side" "chart" "facts" "list" "timeline" "sats" "saros" "famous"; }
   .three { min-height: 420px; }
   .clock { margin-left: 0; text-align: left; }
   .controls { position: static; }
@@ -154,3 +155,12 @@ body[data-body="earth"] .planet-only { display: none !important; }
 .famous-list small { color: var(--muted); display: block; }
 .famous-list details { margin-top: 4px; color: var(--muted); font-size: 12px; }
 .famous-list .caveat { color: #e8c48a; }
+
+.sats-card { grid-area: sats; }
+.sats-list { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 4px 16px; }
+.sats-list li { font-size: 13px; padding: 4px 0; border-bottom: 1px solid var(--line); }
+.sats-list small { display: block; color: var(--muted); font-size: 11px; }
+.dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; vertical-align: middle; }
+.dot.sunlit { background: #f4f1e0; } .dot.penumbra { background: #ffb04d; } .dot.umbra { background: #4f6dff; } .dot.tel { border: 2px solid #c08bff; }
+.label-sat { font-size: 11px; color: #e8eefc; opacity: 0.85; }
+.label-tel { font-size: 11px; color: #d9b8ff; }

@@ -152,6 +152,9 @@
           <label class="check"><input id="lock" type="checkbox" checked /> Keep Sun on the right</label>
           <label class="check only-solar"><input id="show-path" type="checkbox" checked /> Eclipse path</label>
           <label class="check"><input id="show-borders" type="checkbox" checked /> Borders</label>
+          <label class="check"><input id="show-sats" type="checkbox" checked /> Satellites</label>
+          <label class="check"><input id="show-all-sats" type="checkbox" /> All active (~17,000)</label>
+          <label class="check"><input id="show-tel" type="checkbox" checked /> Telescopes</label>
         </div>
       </div>
       <div id="three" class="three">
@@ -161,6 +164,7 @@
           <div class="only-lunar"><i class="sw lunar"></i> Earth's shadow</div>
           <div><i class="sw above"></i> Moon's orbit above / <i class="sw below"></i> below Earth's orbital plane</div>
           <div class="only-solar"><i class="sw path-centre"></i> Eclipse path centre, <i class="sw path-limits"></i> total/annular limits, <i class="sw path-partial"></i> partial limits</div>
+          <div class="only-sats"><i class="dot sunlit"></i> satellite in sunlight, <i class="dot penumbra"></i> at the shadow edge, <i class="dot umbra"></i> in Earth's shadow · <i class="dot tel"></i> space telescope</div>
           <div id="tile-status" class="tile-status"></div>
           <div class="note">Earth and Moon: true sizes, distances and shadow widths. Sun: much closer and smaller than real. Drag to rotate, scroll to zoom: get close to Earth for NASA satellite imagery (towns and roads at ~130–300 km up).</div>
         </div>
@@ -209,6 +213,12 @@
         <span class="sub"><span class="only-both">Solar eclipses above the line, lunar below. Taller marks are deeper eclipses. </span>Drag to scrub, scroll to zoom.</span>
       </div>
       <canvas id="timeline" class="timeline"></canvas>
+    </section>
+
+    <section class="card sats-card">
+      <div class="card-head"><h2>Satellites &amp; telescopes</h2><span id="sats-head" class="sub"></span></div>
+      <p class="intro">Satellites pass through Earth's shadow too: the ISS spends about a third of every 93-minute orbit in it. Geostationary satellites only reach it around the equinoxes, near local midnight. Telescopes far out at L1 and L2 never reach the full shadow.</p>
+      <ul id="sats-list" class="sats-list"></ul>
     </section>
 
     <section class="card saros-card">

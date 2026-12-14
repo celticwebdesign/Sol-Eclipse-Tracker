@@ -6,6 +6,7 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { makeBordersCanvas, PATH_COLORS } from './world.js';
 import { patchMaterial } from './shading.js';
 import { TileLayer } from './tiles.js';
+import { SatLayer } from './satlayer.js';
 
 const loader = new THREE.TextureLoader();
 export function loadTexture(name, onLoad) {
@@ -212,6 +213,9 @@ export class Overview {
       labelLayer.appendChild(el);
       this.labels[k] = el;
     }
+
+    // Satellites and space telescopes.
+    this.sats = new SatLayer(this.world, labelLayer);
 
     this.resize();
     new ResizeObserver(() => this.resize()).observe(container);
@@ -422,6 +426,7 @@ export class Overview {
       this.controls.target.add(delta);
       this.lastFollow = m;
     }
+    this.sats.update(state);
     this.controls.update();
     this.tiles.update(this.camera);
     this.renderer.render(this.scene, this.camera);
@@ -429,12 +434,14 @@ export class Overview {
     this.placeLabel('moon', moonScene.clone().add(new THREE.Vector3(0, 4, 0)));
     this.placeLabel('sun', sunScene.clone().add(new THREE.Vector3(0, SUN_DRAW_RADIUS * 1.6, 0)));
     this.placeLabel('asc', asc);
+    this.sats.placeLabels((el, pos) => this.placeEl(el, pos));
     this.placeLabel('desc', asc.clone().negate());
   }
 
-  placeLabel(key, worldPos) {
+  placeLabel(key, worldPos) { this.placeEl(this.labels[key], worldPos); }
+
+  placeEl(el, worldPos) {
     const p = worldPos.clone().applyMatrix4(this.world.matrixWorld).project(this.camera);
-    const el = this.labels[key];
     if (p.z > 1 || p.z < -1) { el.style.display = 'none'; return; }
     el.style.display = '';
     const w = this.container.clientWidth;
