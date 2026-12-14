@@ -7,6 +7,7 @@ import { Timeline } from './timeline.js';
 import { resetBudget } from './samples.js';
 import { loadWorld } from './world.js';
 import { pathFor } from './path.js';
+import { PlanetPage } from './planets/page.js';
 
 const $ = (id) => document.getElementById(id);
 const DAY = 86400e3;
@@ -26,6 +27,8 @@ const sim = {
 };
 
 // ---------- Which eclipses to show: 'both' | 'solar' | 'lunar' ----------
+const BODIES = ['earth', 'mars', 'jupiter', 'saturn', 'pluto'];
+let body = BODIES.includes(params.get('body')) ? params.get('body') : 'earth';
 const MODES = ['both', 'solar', 'lunar'];
 let mode = MODES.includes(params.get('show')) ? params.get('show') : 'both';
 
@@ -90,7 +93,7 @@ document.querySelectorAll('[data-view]').forEach((b) => b.addEventListener('clic
 $('lock').addEventListener('change', (e) => { overview.lockToSun = e.target.checked; });
 
 // ---------- Tabs ----------
-const tabs = [...document.querySelectorAll('[role="tab"]')];
+const tabs = [...document.querySelectorAll('.tabs [role="tab"]')];
 function setMode(m, focus = false) {
   mode = m;
   document.body.dataset.mode = m;
@@ -119,14 +122,51 @@ tabs.forEach((t, i) => {
   });
 });
 
+// ---------- Worlds (Earth & Moon, Mars, Jupiter, …) ----------
+const planetPage = new PlanetPage($('planet-page'));
+planetPage.onSeek = (ms) => seek(ms);
+planetPage.onWatch = (e) => jumpToWindow(e.start, e.end);
+const bodyTabs = [...document.querySelectorAll('.bodies [role="tab"]')];
+function setBody(b, focus = false) {
+  body = b;
+  document.body.dataset.body = b;
+  for (const t of bodyTabs) {
+    const on = t.dataset.body === b;
+    t.setAttribute('aria-selected', String(on));
+    t.tabIndex = on ? 0 : -1;
+    if (on && focus) t.focus();
+  }
+  if (b !== 'earth') {
+    planetPage.show(b, sim.ms);
+    if (sim.speed > 3600 * 6) setSpeed(3600);
+  }
+  document.title = b === 'earth' ? 'Sol Eclipse Tracker – 3D solar & lunar eclipse simulator' : `${b[0].toUpperCase() + b.slice(1)} – Sol Eclipse Tracker`;
+  const url = new URL(location.href);
+  if (b === 'earth') url.searchParams.delete('body'); else url.searchParams.set('body', b);
+  history.replaceState(null, '', url);
+}
+bodyTabs.forEach((t, i) => {
+  t.addEventListener('click', () => setBody(t.dataset.body));
+  t.addEventListener('keydown', (e) => {
+    if (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft') return;
+    const j = (i + (e.key === 'ArrowRight' ? 1 : bodyTabs.length - 1)) % bodyTabs.length;
+    setBody(bodyTabs[j].dataset.body, true);
+  });
+});
+
 // ---------- Controls ----------
 function seek(ms) { sim.ms = ms; updateWhenInput(true); }
 
 function jumpTo(e) {
-  const [start] = windowOf(e);
-  sim.ms = start - 30 * 60e3;
+  const [start, end] = windowOf(e);
+  jumpToWindow(start, end);
+}
+function jumpToWindow(start, end) {
+  const len = end - start;
+  sim.ms = start - Math.min(30 * 60e3, len * 0.3);
   sim.dir = 1;
-  if (sim.speed > 600) setSpeed(600);
+  const cap = len > 40 * 60e3 ? 600 : 60; // a speed from the menu that shows the event for a while
+  if (sim.speed > cap) setSpeed(cap);
   setPlaying(true);
   updateWhenInput(true);
 }
@@ -148,10 +188,12 @@ $('btn-reverse').addEventListener('click', () => { sim.dir = -1; setPlaying(true
 $('speed').addEventListener('change', (e) => { sim.speed = Number(e.target.value); });
 $('btn-now').addEventListener('click', () => { sim.ms = Date.now(); sim.dir = 1; setSpeed(1); setPlaying(true); updateWhenInput(true); });
 $('btn-next').addEventListener('click', () => {
+  if (body !== 'earth') { const e = planetPage.nextEvent(sim.ms, 1); if (e) jumpToWindow(e.start, e.end); return; }
   const e = shown[nextEclipseIndex(sim.ms + 6 * HOUR)];
   if (e) jumpTo(e);
 });
 $('btn-prev').addEventListener('click', () => {
+  if (body !== 'earth') { const e = planetPage.nextEvent(sim.ms - 60 * 60e3, -1); if (e) jumpToWindow(e.start, e.end); return; }
   const e = shown[nextEclipseIndex(sim.ms - 6 * HOUR) - 1];
   if (e) jumpTo(e);
 });
@@ -160,7 +202,7 @@ $('when').addEventListener('change', (e) => {
   if (Number.isFinite(ms)) { sim.ms = ms; setPlaying(false); }
 });
 $('btn-link').addEventListener('click', async () => {
-  const url = `${location.origin}${location.pathname}?t=${new Date(sim.ms).toISOString().slice(0, 16)}Z${mode === 'both' ? '' : `&show=${mode}`}`;
+  const url = `${location.origin}${location.pathname}?t=${new Date(sim.ms).toISOString().slice(0, 16)}Z${body === 'earth' ? (mode === 'both' ? '' : `&show=${mode}`) : `&body=${body}`}`;
   history.replaceState(null, '', url);
   try { await navigator.clipboard.writeText(url); $('btn-link').textContent = 'Copied!'; } catch { $('btn-link').textContent = 'Link in address bar'; }
   setTimeout(() => { $('btn-link').textContent = 'Copy link'; }, 1500);
@@ -273,13 +315,17 @@ $('show-path').addEventListener('change', updateEclipsePath);
 function advance(realDtMs) {
   if (!sim.playing) return;
   let step = sim.speed * sim.dir * realDtMs;
-  const slow = $('slow').checked && sim.speed > SLOW_SPEED;
-  if (slow && shown.length) {
-    const i = nextEclipseIndex(sim.ms);
-    const near = [shown[i - 1], shown[i]].filter(Boolean).map(windowOf);
+  const slowSpeed = body === 'earth' ? SLOW_SPEED : 3600; // planet events are frequent: only slow very fast playback
+  const slow = $('slow').checked && sim.speed > slowSpeed;
+  if (slow && (body !== 'earth' || shown.length)) {
+    let near;
+    if (body === 'earth') {
+      const i = nextEclipseIndex(sim.ms);
+      near = [shown[i - 1], shown[i]].filter(Boolean).map(windowOf);
+    } else near = planetPage.windowsNear(sim.ms);
     const inside = near.find(([a, b]) => sim.ms >= a && sim.ms <= b);
     if (inside) {
-      step = SLOW_SPEED * sim.dir * realDtMs;
+      step = slowSpeed * sim.dir * realDtMs;
     } else {
       const target = sim.ms + step;
       for (const [a, b] of near) {
@@ -299,6 +345,18 @@ function loop(now) {
   const dt = Math.min(100, now - last);
   last = now;
   advance(dt);
+  $('utc').textContent = fmtUTC(new Date(sim.ms));
+  $('local').textContent = `Your time: ${new Date(sim.ms).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' })}`;
+  updateWhenInput();
+  if (body !== 'earth') {
+    planetPage.frame(sim.ms, frame);
+    const text = planetPage.bannerText(sim.ms);
+    const b = $('banner');
+    b.hidden = !text;
+    if (text) { b.className = 'banner planet'; b.textContent = `Now at ${body[0].toUpperCase() + body.slice(1)}: ${text}`; }
+    frame++;
+    return;
+  }
   resetBudget(400);
 
   updateEclipsePath();
@@ -309,9 +367,6 @@ function loop(now) {
   chart.draw(state, shown);
   timeline.draw(sim.ms, shown);
 
-  $('utc').textContent = fmtUTC(state.date);
-  $('local').textContent = `Your time: ${state.date.toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' })}`;
-  updateWhenInput();
   renderBanner(state);
   if (frame % 10 === 0) {
     renderFacts(state);
@@ -322,6 +377,7 @@ function loop(now) {
 }
 
 setMode(mode);
+setBody(body);
 setPlaying(sim.playing);
 setSpeed(sim.speed);
 updateWhenInput(true);

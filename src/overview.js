@@ -20,7 +20,7 @@ export const COLORS = {
   below: '#c08bff',
 };
 
-function glowTexture(inner, outer) {
+export function glowTexture(inner, outer) {
   const c = document.createElement('canvas');
   c.width = c.height = 128;
   const g = c.getContext('2d');
@@ -35,7 +35,7 @@ function glowTexture(inner, outer) {
   return t;
 }
 
-function ringTexture() {
+export function ringTexture() {
   const c = document.createElement('canvas');
   c.width = c.height = 64;
   const g = c.getContext('2d');
@@ -48,7 +48,7 @@ function ringTexture() {
 }
 
 /** A truncated cone from `start` along unit `dir` for `length`, radius r0 at start and r1 at end. */
-class ShadowCone {
+export class ShadowCone {
   constructor(color, opacity) {
     this.material = new THREE.MeshBasicMaterial({
       color, transparent: true, opacity, side: THREE.DoubleSide, depthWrite: false,

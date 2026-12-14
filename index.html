@@ -53,7 +53,15 @@
     <div id="banner" class="banner" hidden></div>
   </header>
 
-  <nav class="tabs" role="tablist" aria-label="Which eclipses to show">
+  <nav class="bodies" role="tablist" aria-label="Which world">
+    <button role="tab" data-body="earth" aria-selected="true">🌍 Earth &amp; Moon</button>
+    <button role="tab" data-body="mars" aria-selected="false" tabindex="-1">Mars</button>
+    <button role="tab" data-body="jupiter" aria-selected="false" tabindex="-1">Jupiter</button>
+    <button role="tab" data-body="saturn" aria-selected="false" tabindex="-1">Saturn</button>
+    <button role="tab" data-body="pluto" aria-selected="false" tabindex="-1">Pluto</button>
+  </nav>
+
+  <nav class="tabs earth-only" role="tablist" aria-label="Which eclipses to show">
     <button role="tab" data-mode="both" aria-selected="true">Both</button>
     <button role="tab" data-mode="solar" aria-selected="false" tabindex="-1"><span class="solar-ico">☀</span> Solar eclipses</button>
     <button role="tab" data-mode="lunar" aria-selected="false" tabindex="-1"><span class="lunar-ico">☾</span> Lunar eclipses</button>
@@ -78,13 +86,60 @@
       <input id="when" type="datetime-local" step="60" />
     </label>
     <button id="btn-now">Now</button>
-    <button id="btn-prev" title="Previous eclipse">⏮ Prev eclipse</button>
-    <button id="btn-next" title="Next eclipse">Next eclipse ⏭</button>
-    <label class="check"><input id="slow" type="checkbox" checked /> Slow down at eclipses</label>
+    <button id="btn-prev" title="Previous eclipse">⏮ Prev <span class="earth-only">eclipse</span><span class="planet-only">event</span></button>
+    <button id="btn-next" title="Next eclipse">Next <span class="earth-only">eclipse</span><span class="planet-only">event</span> ⏭</button>
+    <label class="check"><input id="slow" type="checkbox" checked /> Slow down at <span class="earth-only">eclipses</span><span class="planet-only">events</span></label>
     <button id="btn-link" title="Copy a link to this moment">Copy link</button>
   </section>
 
-  <main class="grid">
+  <main class="grid planet-grid planet-only" id="planet-page">
+    <section class="card overview">
+      <div class="card-head">
+        <h2 id="p-title">Planet</h2>
+        <div class="views" role="group" aria-label="Camera">
+          <button data-pview="system">Moons</button>
+          <button data-pview="top">Above the pole</button>
+          <button data-pview="sun">From the Sun</button>
+          <button data-pview="close">Close-up</button>
+        </div>
+      </div>
+      <p id="p-intro" class="intro"></p>
+      <div id="p-three" class="three">
+        <div id="p-labels" class="labels"></div>
+        <div id="p-loading" class="loading" hidden></div>
+        <div class="legend">
+          <div><i class="sw lunar"></i> Planet's shadow · <i class="sw solar"></i> a moon's shadow</div>
+          <div class="note">Planet, moons and orbits at true scale (1 unit = planet radius). Sun direction is true; the Sun isn't to scale. Drag to rotate, scroll to zoom.</div>
+        </div>
+      </div>
+    </section>
+    <aside class="side">
+      <section class="card">
+        <div class="card-head"><h2>Looking from the Sun</h2><span class="tag">true scale</span></div>
+        <canvas id="p-panel-sun" class="panel"></canvas>
+        <p id="p-cap-sun" class="caption"></p>
+      </section>
+      <section class="card">
+        <div class="card-head"><h2>Seen from Earth</h2><span class="tag">true scale</span></div>
+        <canvas id="p-panel-earth" class="panel"></canvas>
+        <p id="p-cap-earth" class="caption"></p>
+      </section>
+    </aside>
+    <section class="card facts">
+      <h2>Right now</h2>
+      <dl id="p-facts"></dl>
+    </section>
+    <section class="card list-card">
+      <div class="card-head"><h2>Shadow events</h2><span class="sub">● moon in planet's shadow · ◐ moon's shadow on planet · ◎ moon shadows moon</span></div>
+      <ol id="p-list" class="eclipse-list"></ol>
+    </section>
+    <section class="card timeline-card strip-card">
+      <div class="card-head"><h2>Event strip</h2><span class="sub">Blue: in the planet's shadow. Orange: shadow on the planet. Purple: one moon shadowing another. Click to jump, scroll to zoom.</span></div>
+      <canvas id="p-strip" class="strip"></canvas>
+    </section>
+  </main>
+
+  <main class="grid earth-only" id="earth-page">
     <section class="card overview">
       <div class="card-head">
         <h2>The Sun, Earth and Moon</h2>
