@@ -249,7 +249,11 @@ export class PlanetPage {
       ['Light time to Earth', fmtDur(st.lightTimeSec * 1000)],
       ['Seen from Earth', elong < 12 ? `${elong.toFixed(0)}° from the Sun: lost in the glare` : `${elong.toFixed(0)}° from the Sun`],
       ['Next event', next ? `${describeEvent(this.sys, next)}, ${fmt(next.start)} UTC` : 'searching…'],
-      ['Accuracy', this.sys.source === 'fitted' ? 'Moon orbits fitted to JPL Horizons; times within a few minutes' : 'Moon positions: Astronomy Engine (E2x3 theory); times within about a minute'],
+      ['Accuracy', this.sys.source === 'fitted'
+        ? (ms < Date.UTC(1950, 0, 1) || ms > Date.UTC(2100, 0, 1)
+          ? '<span class="warn">Outside 1950–2100, the range the moon orbits were fitted to: positions are extrapolated and event times may be hours out</span>'
+          : 'Moon orbits fitted to JPL Horizons; times within a few minutes')
+        : 'Moon positions: Astronomy Engine (E2x3 theory); times within about a minute'],
     ];
     $('p-facts').innerHTML = rows.map(([k, v]) => `<dt>${k}</dt><dd>${v}</dd>`).join('');
   }

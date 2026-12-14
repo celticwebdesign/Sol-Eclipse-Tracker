@@ -25,12 +25,21 @@ A free, open-source eclipse simulator that runs in your browser. Scrub through t
 
 - **3D Sun–Earth–Moon view at true scale.** Sizes, distances and shadow widths of the Earth and Moon are real (only the Sun is brought closer so it fits on screen). The Moon's orbit is coloured above and below Earth's orbital plane, and the node line is shown, so you can see *why* there isn't an eclipse every month.
 - **Both shadows, all the time.** The Moon's shadow (umbra and penumbra) and Earth's shadow are drawn as cones that light up when they land.
-- **Globe with countries.** Earth is a world map (Natural Earth) with its real tilt and daily spin and day/night lighting.
+- **Satellite-view Earth.** NASA Blue Marble by day, city lights at night, country borders on top, and NASA GIBS tiles (Landsat, ~30 m) when you zoom in close.
 - **Eclipse paths.** Around each solar eclipse, the centre line, the limits of totality or annularity and the limits of the partial eclipse are drawn on the globe.
 - **True-scale shadow cross-sections.** Look straight down each shadow and see exactly where it falls and by how many kilometres it misses.
 - **Near-miss chart.** Hour by hour, how close each shadow comes to the other body. Every dip below the line is an eclipse.
-- **Every eclipse 1950–2100.** A list and timeline of all 681 solar and lunar eclipses, with one-click "Watch" buttons. **Solar** and **Lunar** tabs filter everything.
-- **Time machine.** Play, reverse, real time up to a month per second, with automatic slow-down at eclipses. Share any moment with a link such as [`?t=2027-08-02T10:06Z`](https://sol-eclipse-tracker.netlify.app/?t=2027-08-02T10:06Z).
+- **Every eclipse from 2000 BC to AD 3000.** 23,986 solar and lunar eclipses with Saros numbers, a list, a timeline and one-click "Watch" buttons, with an accuracy note for ancient and far-future dates. **Solar** and **Lunar** tabs filter everything.
+- **Saros families and famous eclipses.** Every member of the current eclipse's family, and historic eclipses (Thales, Eddington's 1919 test of relativity and more) with their stories.
+- **Flat map of eclipse paths** by decade, 25 years or century. Click a path to watch it.
+- **Your location.** The next eclipses you can see from your place, with local times and how much of the Sun is covered, and your own sky at true scale. Kept in your browser only.
+- **View from the Moon.** During a lunar eclipse, see the Earth cover the Sun, ringed red by every sunrise and sunset on Earth.
+- **Satellites and space telescopes.** The ISS, Hubble, GPS and geostationary satellites (or all ~17,000 active ones) from live CelesTrak orbits, and JWST, SOHO, Gaia, Euclid and DSCOVR from JPL Horizons, coloured by whether they are in Earth's shadow.
+- **Other worlds.** Mars, Jupiter, Saturn and Pluto, with their moons' eclipses, shadow transits and shadow paths drawn across the planet. Moon orbits fitted to JPL Horizons.
+- **Transits of Mercury and Venus**, 1600–2400, drawn across the Sun at true size.
+- **Calendar export.** Download eclipses and transits as `.ics` files, including the times for your place.
+- **Guided tour.** A 13-stop introduction ([`?tour=1`](https://sol-eclipse-tracker.netlify.app/?tour=1)).
+- **Time machine.** Play, reverse, real time up to a month per second, with automatic slow-down at eclipses. Share any moment with a link such as [`?t=2027-08-02T10:06Z`](https://sol-eclipse-tracker.netlify.app/?t=2027-08-02T10:06Z); shared links get their own preview title.
 
 ## Quick start
 
@@ -73,7 +82,7 @@ Built with [Vite](https://vite.dev), [Three.js](https://threejs.org), [Astronomy
 
 ## Roadmap
 
-Coming next: eclipses on other worlds (Mars, Jupiter, Saturn, Pluto), Earth satellites and space telescopes passing through Earth's shadow, satellite imagery and city lights, local eclipse times for your location, a map of eclipse paths, Saros families, historic eclipses from 2000 BC, transits of Mercury and Venus, calendar export and a guided tour.
+Ideas welcome: open a [feature request](https://github.com/celticwebdesign/Sol-Eclipse-Tracker/issues/new/choose).
 
 ## Contributing
 
@@ -83,6 +92,9 @@ Issues and pull requests are welcome. See [CONTRIBUTING.md](CONTRIBUTING.md). Fo
 
 - Planetary positions and eclipse predictions: [Astronomy Engine](https://github.com/cosinekitty/astronomy) by Don Cross (MIT).
 - Country borders and coastlines: [Natural Earth](https://www.naturalearthdata.com) (public domain), via [world-atlas](https://github.com/topojson/world-atlas).
+- Moon orbits and space-telescope positions fitted to or taken from [JPL Horizons](https://ssd.jpl.nasa.gov/horizons/).
+- Satellite orbits: [CelesTrak](https://celestrak.org), propagated with [satellite.js](https://github.com/shashwatak/satellite-js).
+- Imagery: NASA Earth Observatory (Blue Marble, Black Marble), NASA GIBS, NASA Scientific Visualization Studio, NASA/JPL/Space Science Institute, NASA/JHUAPL/SwRI. Full credits are in the site's footer.
 
 ## Licence
 

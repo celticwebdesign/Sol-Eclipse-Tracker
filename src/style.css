@@ -215,3 +215,4 @@ button.small { font-size: 11px; padding: 2px 8px; }
 .tour-buttons { display: flex; gap: 8px; align-items: center; }
 .tour-buttons span { flex: 1; }
 .tour-focus { outline: 2px solid #ffb14a; outline-offset: 3px; border-radius: 10px; transition: outline-color .3s; }
+.warn { color: #ffb14a; }
