@@ -118,3 +118,12 @@ function drawPath(g, path, ep) {
   g.beginPath(); path(ml(ep.centre)); g.strokeStyle = PATH_COLORS.centre; g.lineWidth = 1.8; g.stroke();
   g.restore();
 }
+
+/** Fill ocean, land and borders for any d3 geoPath bound to a 2D context (flat maps). */
+export function drawWorldFlat(g, path) {
+  g.beginPath(); path({ type: 'Sphere' }); g.fillStyle = MAP_COLORS.ocean; g.fill();
+  g.beginPath(); path(geoGraticule10()); g.strokeStyle = MAP_COLORS.graticule; g.lineWidth = 0.6; g.stroke();
+  if (!simple) return;
+  g.beginPath(); path(simple.land); g.fillStyle = MAP_COLORS.land; g.fill();
+  g.beginPath(); path(simple.borders); g.strokeStyle = MAP_COLORS.border; g.lineWidth = 0.4; g.stroke();
+}

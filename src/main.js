@@ -4,6 +4,7 @@ import { loadCatalogue } from './catalogue.js';
 import { formatDate, toIsoLike, parseIsoLike, yearOf } from './dates.js';
 import { FAMOUS_ECLIPSES } from './famous.js';
 import { LocationCard, loadLocation } from './locationui.js';
+import { PathsMap } from './pathsmap.js';
 import { Overview } from './overview.js';
 import { ShadowPanel, fmtKm } from './panels.js';
 import { MissChart } from './chart.js';
@@ -386,9 +387,25 @@ function renderSats() {
 const locationCard = new LocationCard({
   getCatalogue: () => catalogue,
   onWatch: (start, end) => { if (body !== 'earth') setBody('earth'); jumpToWindow(start, end); },
-  onChange: (loc) => overview.setLocation(loc),
+  onChange: (loc) => { overview.setLocation(loc); pathsMap.setLocation(loc); },
 });
+
+// ---------- Eclipse paths map ----------
+const pathsMap = new PathsMap($('paths-map'), {
+  getCatalogue: () => catalogue,
+  onWatch: (e) => { if (mode === 'lunar') setMode('both'); jumpTo(e); },
+  onPlace: (loc) => locationCard.set(loc),
+  tooltip: $('map-tip'),
+});
+$('map-span').addEventListener('change', (e) => pathsMap.setSpan(+e.target.value));
 overview.setLocation(loadLocation());
+pathsMap.setLocation(loadLocation());
+function renderMap() {
+  const i = nextEclipseIndex(sim.ms, catalogue);
+  const cur = [catalogue[i - 1], catalogue[i]].find((e) => e && e.type === 'solar' && Math.abs(e.peak - sim.ms) < 2 * 86400e3);
+  pathsMap.frame(sim.ms, cur);
+  $('map-head').textContent = pathsMap.label();
+}
 
 // ---------- Famous eclipses ----------
 function renderFamous() {
@@ -474,6 +491,7 @@ function loop(now) {
   timeline.draw(sim.ms, shown);
 
   renderBanner(state);
+  if (body === "earth") renderMap();
   if (frame % 10 === 0) {
     renderFacts(state);
     renderList();

@@ -215,6 +215,21 @@
       <canvas id="timeline" class="timeline"></canvas>
     </section>
 
+    <section class="card map-card">
+      <div class="card-head"><h2>Eclipse paths map</h2><span id="map-head" class="sub"></span>
+        <select id="map-span" aria-label="Years shown">
+          <option value="10">Decade</option>
+          <option value="25">25 years</option>
+          <option value="100">Century</option>
+        </select>
+      </div>
+      <div class="map-wrap">
+        <canvas id="paths-map" class="paths-map"></canvas>
+        <div id="map-tip" class="map-tip" hidden></div>
+      </div>
+      <p class="caption"><i class="swatch" style="background:#ff3b1f"></i> total · <i class="swatch" style="background:#ffd166"></i> annular · <i class="swatch" style="background:#c77dff"></i> hybrid. Thick line: centre of the path; thin lines: its edges. Hover for details, click a path to watch it, click anywhere else to make it your location. Moves with the time: the map shows the years around the date being viewed.</p>
+    </section>
+
     <section class="card loc-card">
       <div class="card-head"><h2>Your location</h2><span id="loc-where" class="sub"></span></div>
       <div class="loc-grid">
