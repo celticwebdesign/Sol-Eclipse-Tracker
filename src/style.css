@@ -198,3 +198,9 @@ body[data-body="earth"] .planet-only { display: none !important; }
 .tr-list .ico { font-size: 16px; text-align: center; }
 body:not([data-body="transits"]) .transit-only { display: none !important; }
 body[data-body="transits"] #planet-page { display: none !important; }
+
+button.small { font-size: 11px; padding: 2px 8px; }
+.push-right { margin-left: auto; }
+.cal { background: none; border: none; padding: 2px 4px; cursor: pointer; font-size: 13px; opacity: .75; }
+.cal:hover { opacity: 1; }
+.eclipse-list li { grid-template-columns: 22px 1fr auto auto; }

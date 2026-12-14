@@ -19,4 +19,5 @@ jobs:
       - run: npm run check:moons
       - run: npm run check:catalogue
       - run: npm run check:preview
+      - run: npm run check:ics
       - run: npm run build

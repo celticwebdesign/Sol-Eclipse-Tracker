@@ -135,6 +135,7 @@ export class TransitPage {
       const b = document.createElement('button');
       b.textContent = 'Watch';
       b.addEventListener('click', () => this.onWatch?.(t));
+      if (this.calButton) li.appendChild(this.calButton(t)); else li.appendChild(document.createElement('span'));
       li.appendChild(b);
       return li;
     }));

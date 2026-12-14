@@ -221,7 +221,7 @@
     </section>
 
     <section class="card list-card">
-      <div class="card-head"><h2>Eclipses</h2><span id="cat-status" class="sub"></span></div>
+      <div class="card-head"><h2>Eclipses</h2><span id="cat-status" class="sub"></span><button id="ics-all" class="small push-right" title="Download the next 10 years of eclipses (those shown) as a calendar file">📅 Next 10 years</button></div>
       <ol id="eclipse-list" class="eclipse-list"></ol>
     </section>
 
@@ -245,7 +245,7 @@
         <canvas id="paths-map" class="paths-map"></canvas>
         <div id="map-tip" class="map-tip" hidden></div>
       </div>
-      <p class="caption"><i class="swatch" style="background:#ff3b1f"></i> total · <i class="swatch" style="background:#ffd166"></i> annular · <i class="swatch" style="background:#c77dff"></i> hybrid. Thick line: centre of the path; thin lines: its edges. Hover for details, click a path to watch it, click anywhere else to make it your location. Moves with the time: the map shows the years around the date being viewed.</p>
+      <p class="caption"><i class="swatch" style="background:#ff3b1f"></i> total · <i class="swatch" style="background:#ffd166"></i> annular. Thick line: centre of the path; thin lines: its edges. Hover for details, click a path to watch it, click anywhere else to make it your location. Moves with the time: the map shows the years around the date being viewed.</p>
     </section>
 
     <section class="card loc-card">
@@ -264,7 +264,7 @@
           <p id="loc-msg" class="caption"></p>
           <p class="caption">Or click anywhere on the eclipse paths map. Your place stays in this browser: it is never put in shared links or sent anywhere.</p>
           <div id="loc-body" hidden>
-            <h3 class="mini">Next eclipses you can see from here</h3>
+            <h3 class="mini">Next eclipses you can see from here <button id="ics-local" class="small" title="Download these as a calendar file, with the times for this place">📅 Add to calendar</button></h3>
             <ol id="loc-list" class="eclipse-list loc-list"></ol>
           </div>
         </div>

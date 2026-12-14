@@ -43,6 +43,7 @@ export class LocationCard {
 
   set(loc) {
     this.loc = loc;
+    this.solar = this.lunar = null;
     if (loc) localStorage.setItem(KEY, JSON.stringify(loc)); else localStorage.removeItem(KEY);
     $('loc-msg').textContent = '';
     this.key = '';
@@ -98,6 +99,36 @@ export class LocationCard {
     }
     items.sort((a, b) => a[0] - b[0]);
     $('loc-list').replaceChildren(...items.map((x) => x[1]));
+  }
+
+  /** Calendar events for the eclipses listed, with this place's times. */
+  calendarEvents(linkAt, ms) {
+    if (!this.loc) return [];
+    if (!this.solar) {
+      this.solar = localSolarEclipses(this.loc, ms - 86400e3, 3);
+      this.lunar = localLunarEclipses(this.loc, this.getCatalogue(), ms - 86400e3, 3);
+    }
+    const where = `${this.loc.lat.toFixed(2)}, ${this.loc.lon.toFixed(2)}`;
+    const ev = [];
+    for (const e of this.solar || []) {
+      const tot = e.totalBegin ? ` ${e.kind === 'annular' ? 'Ring of fire' : 'Totality'} ${formatDate(e.totalBegin.ms, { withTime: true })} to ${formatDate(e.totalEnd.ms, { withTime: true })}.` : '';
+      ev.push({
+        uid: `local-solar-${e.peak.ms}-${where}`, start: e.partialBegin.ms, end: e.partialEnd.ms,
+        title: `${KIND[e.kind]} solar eclipse (${Math.round(e.obscuration * 100)}% of the Sun covered here)`,
+        description: `Greatest ${formatDate(e.peak.ms, { withTime: true })}, Sun ${Math.round(e.peak.alt)}° up.${tot} Never look at the Sun without proper eclipse glasses. Watch it in 3D: ${linkAt(e.peak.ms)}`,
+        location: where,
+      });
+    }
+    for (const { e, moonAltAtPeak } of this.lunar || []) {
+      const p = e.peak.getTime(), sd = (e.sdPenumMin || 150) * 60e3;
+      ev.push({
+        uid: `local-lunar-${p}-${where}`, start: p - sd, end: p + sd,
+        title: `${KIND[e.kind]} lunar eclipse`,
+        description: `Greatest ${formatDate(p, { withTime: true })}, Moon ${Math.round(moonAltAtPeak)}° up here.${e.sdTotalMin ? ` Totality ${Math.round(e.sdTotalMin * 2)} min.` : ''} Watch it in 3D: ${linkAt(p, '&show=lunar')}`,
+        location: where,
+      });
+    }
+    return ev.sort((a, b) => a.start - b.start);
   }
 
   /** The Sun and Moon as seen from the chosen place, true angular sizes, horizon drawn when near. */

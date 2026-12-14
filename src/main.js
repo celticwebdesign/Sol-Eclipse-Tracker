@@ -7,6 +7,7 @@ import { LocationCard, loadLocation } from './locationui.js';
 import { PathsMap } from './pathsmap.js';
 import { MoonView } from './moonview.js';
 import { TransitPage } from './transitpage.js';
+import { makeIcs, downloadIcs, calendarable } from './ics.js';
 import { Overview } from './overview.js';
 import { ShadowPanel, fmtKm } from './panels.js';
 import { MissChart } from './chart.js';
@@ -275,6 +276,44 @@ function fmtRel(ms) {
 }
 const KIND_LABEL = { total: 'Total', annular: 'Annular', partial: 'Partial', penumbral: 'Penumbral' };
 
+// ---------- Calendar export ----------
+const linkAt = (ms, extra = '') => `${location.origin}${location.pathname}?t=${toIsoLike(ms)}${extra}`;
+function eclipseEvent(e) {
+  const [start, end] = windowOf(e);
+  const solar = e.type === 'solar';
+  const title = `${KIND_LABEL[e.kind]} ${solar ? 'solar' : 'lunar'} eclipse`;
+  const where = solar
+    ? (e.lat !== undefined ? `Path centre at greatest eclipse: ${e.lat.toFixed(1)}°, ${e.lon.toFixed(1)}°.` : 'Partial only (seen near the poles).')
+    : 'Seen from wherever the Moon is up.';
+  return {
+    uid: `${e.type}-${e.peak.getTime()}`, start, end, title,
+    description: `Greatest eclipse ${fmtDate(e.peak)}. ${where}${e.saros ? ` Saros ${e.saros}.` : ''} Watch it in 3D: ${linkAt(e.peak.getTime(), solar ? '' : '&show=lunar')}`,
+    url: linkAt(e.peak.getTime()),
+  };
+}
+function calButton(getEvents, filename, name) {
+  const b = document.createElement('button');
+  b.className = 'cal';
+  b.textContent = '📅';
+  b.title = 'Add to calendar (.ics)';
+  b.addEventListener('click', () => downloadIcs(makeIcs(getEvents(), { name }), filename));
+  return b;
+}
+$('ics-local').addEventListener('click', () => downloadIcs(makeIcs(locationCard.calendarEvents(linkAt, sim.ms), { name: 'Eclipses from my place' }), 'eclipses-my-place.ics'));
+transitPage.calButton = (t) => (calendarable(t.start)
+  ? calButton(() => [{
+    uid: `transit-${t.body}-${t.peak}`, start: t.start, end: t.end, title: `Transit of ${t.body}`,
+    description: `${t.body} crosses the face of the Sun, mid-transit ${formatDate(t.peak, { withTime: true })}. Seen wherever the Sun is up; use a solar filter or projection, never look directly. Watch it: ${linkAt(t.peak, '&body=transits')}`,
+    url: linkAt(t.peak, '&body=transits'),
+  }], `transit-${t.body.toLowerCase()}-${toIsoLike(t.peak).slice(0, 10)}.ics`, 'Transits')
+  : document.createElement('span'));
+$('ics-all').addEventListener('click', () => {
+  const from = calendarable(sim.ms) ? sim.ms : Date.now();
+  const list = shown.filter((e) => e.peak.getTime() >= from && e.peak.getTime() < from + 10 * 365.25 * 86400e3);
+  const y = new Date(from).getUTCFullYear();
+  downloadIcs(makeIcs(list.map(eclipseEvent), { name: 'Eclipses' }), `eclipses-${y}-${y + 9}.ics`);
+});
+
 function renderList() {
   const idx = nextEclipseIndex(sim.ms);
   const inWindow = [shown[idx - 1], shown[idx]].some((e) => e && sim.ms >= windowOf(e)[0] && sim.ms <= windowOf(e)[1]);
@@ -300,6 +339,8 @@ function renderList() {
     const b = document.createElement('button');
     b.textContent = 'Watch';
     b.addEventListener('click', () => jumpTo(e));
+    if (calendarable(e.peak.getTime())) li.appendChild(calButton(() => [eclipseEvent(e)], `eclipse-${toIsoLike(e.peak.getTime()).slice(0, 10)}.ics`, 'Eclipses'));
+    else li.appendChild(document.createElement('span'));
     li.appendChild(b);
     return li;
   }));
