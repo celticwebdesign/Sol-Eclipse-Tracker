@@ -3,15 +3,47 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Eclipse Tracker</title>
-  <meta name="description" content="Watch the shadows of the Earth and Moon in real time, and run time forward to see when they fall on each other." />
+  <title>Sol Eclipse Tracker – 3D solar &amp; lunar eclipse simulator</title>
+  <meta name="description" content="See the shadows of the Earth and Moon in 3D and watch them become solar and lunar eclipses. True-scale shadows, paths of totality on a globe, every eclipse 1950–2100." />
+  <meta name="keywords" content="eclipse, solar eclipse, lunar eclipse, eclipse map, path of totality, eclipse simulator, Moon shadow, Earth shadow, astronomy, 3D" />
+  <link rel="canonical" href="https://sol-eclipse-tracker.netlify.app/" />
+  <meta name="theme-color" content="#05070d" />
+  <meta property="og:type" content="website" />
+  <meta property="og:site_name" content="Sol Eclipse Tracker" />
+  <meta property="og:title" content="Sol Eclipse Tracker – 3D solar &amp; lunar eclipse simulator" />
+  <meta property="og:description" content="The Earth and Moon always cast shadows. Most of the time they miss each other. Watch when they don't." />
+  <meta property="og:url" content="https://sol-eclipse-tracker.netlify.app/" />
+  <meta property="og:image" content="https://sol-eclipse-tracker.netlify.app/og-image.jpg" />
+  <meta property="og:image:width" content="1200" />
+  <meta property="og:image:height" content="630" />
+  <meta property="og:image:alt" content="The Earth–Moon system in 3D with the Moon's shadow falling on Earth during the total solar eclipse of 2 August 2027" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="Sol Eclipse Tracker" />
+  <meta name="twitter:description" content="See the shadows of the Earth and Moon in 3D and watch them become eclipses." />
+  <meta name="twitter:image" content="https://sol-eclipse-tracker.netlify.app/og-image.jpg" />
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "WebApplication",
+    "name": "Sol Eclipse Tracker",
+    "url": "https://sol-eclipse-tracker.netlify.app/",
+    "description": "Browser-based 3D simulator of the shadows of the Earth and Moon, showing when and where solar and lunar eclipses happen.",
+    "applicationCategory": "EducationalApplication",
+    "operatingSystem": "Any (web browser)",
+    "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" },
+    "isAccessibleForFree": true,
+    "license": "https://opensource.org/licenses/MIT",
+    "codeRepository": "https://github.com/celticwebdesign/Sol-Eclipse-Tracker",
+    "keywords": "solar eclipse, lunar eclipse, path of totality, eclipse map, astronomy"
+  }
+  </script>
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='14' fill='%23ffb347'/%3E%3Ccircle cx='19' cy='14' r='12' fill='%2305070d'/%3E%3C/svg%3E" />
   <link rel="stylesheet" href="/src/style.css" />
 </head>
 <body>
   <header class="top">
     <div class="brand">
-      <h1>Eclipse Tracker</h1>
+      <h1>Sol Eclipse Tracker</h1>
       <p class="tagline">The Earth and Moon always cast shadows. Usually they miss each other.</p>
     </div>
     <div class="clock">
@@ -124,7 +156,8 @@
   </main>
 
   <footer class="foot">
-    Positions and eclipse predictions from <a href="https://github.com/cosinekitty/astronomy" rel="noopener">Astronomy Engine</a>. All times UTC.
+    Positions and eclipse predictions from <a href="https://github.com/cosinekitty/astronomy" rel="noopener">Astronomy Engine</a>. Maps: <a href="https://www.naturalearthdata.com" rel="noopener">Natural Earth</a>. All times UTC.
+    Open source (MIT) on <a href="https://github.com/celticwebdesign/Sol-Eclipse-Tracker" rel="noopener">GitHub</a>.
   </footer>
 
   <script type="module" src="/src/main.js"></script>

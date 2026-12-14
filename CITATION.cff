@@ -1,0 +1,20 @@
+cff-version: 1.2.0
+message: "If you use this software, please cite it as below."
+title: "Sol Eclipse Tracker"
+abstract: "Browser-based 3D simulator of the shadows of the Earth and Moon, showing when and where solar and lunar eclipses happen."
+type: software
+authors:
+  - family-names: "Stevens"
+    given-names: "Darren"
+version: 0.1.0
+date-released: "2026-12-14"
+license: MIT
+repository-code: "https://github.com/celticwebdesign/Sol-Eclipse-Tracker"
+url: "https://sol-eclipse-tracker.netlify.app"
+keywords:
+  - eclipse
+  - solar eclipse
+  - lunar eclipse
+  - astronomy
+  - visualization
+  - three.js

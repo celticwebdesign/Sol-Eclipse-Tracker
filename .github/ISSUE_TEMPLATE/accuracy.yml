@@ -1,0 +1,24 @@
+name: Accuracy problem
+description: A time, path or eclipse type that doesn't match a published source
+labels: [accuracy]
+body:
+  - type: input
+    id: link
+    attributes:
+      label: Link to the moment
+      placeholder: https://sol-eclipse-tracker.netlify.app/?t=2027-08-02T10:06Z
+    validations:
+      required: true
+  - type: textarea
+    id: shows
+    attributes:
+      label: What the site shows vs. what you expected
+    validations:
+      required: true
+  - type: input
+    id: source
+    attributes:
+      label: Source you compared against
+      placeholder: e.g. NASA eclipse catalogue page URL
+    validations:
+      required: true

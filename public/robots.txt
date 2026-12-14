@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://sol-eclipse-tracker.netlify.app/sitemap.xml
