@@ -59,6 +59,7 @@
     <button role="tab" data-body="jupiter" aria-selected="false" tabindex="-1">Jupiter</button>
     <button role="tab" data-body="saturn" aria-selected="false" tabindex="-1">Saturn</button>
     <button role="tab" data-body="pluto" aria-selected="false" tabindex="-1">Pluto</button>
+    <button role="tab" data-body="transits" aria-selected="false" tabindex="-1">☿ ♀ Transits</button>
   </nav>
 
   <nav class="tabs earth-only" role="tablist" aria-label="Which eclipses to show">
@@ -136,6 +137,23 @@
     <section class="card timeline-card strip-card">
       <div class="card-head"><h2>Event strip</h2><span class="sub">Blue: in the planet's shadow. Orange: shadow on the planet. Purple: one moon shadowing another. Click to jump, scroll to zoom.</span></div>
       <canvas id="p-strip" class="strip"></canvas>
+    </section>
+  </main>
+
+  <main class="grid transit-grid transit-only" id="transit-page">
+    <section class="card overview">
+      <div class="card-head"><h2>Transits of Mercury and Venus</h2><span class="tag">true scale</span></div>
+      <p class="intro">Mercury and Venus are the only planets that can pass between us and the Sun. When one crosses the Sun's face it is a small eclipse: a black dot moving across the disc for a few hours. Mercury does it about 13 times a century; Venus in pairs eight years apart, more than a century apart. In 1761 and 1769 expeditions (Cook's to Tahiti among them) timed Venus from around the world to measure the distance to the Sun. The next Venus transit is in December 2117.</p>
+      <canvas id="tr-sun" class="tr-sun"></canvas>
+      <p class="caption">The Sun as seen from Earth's centre, north up and east to the left, the planet at true size. Red dashes: the planet's track, ticks every hour (UT). From any one place the track shifts by up to about 30″, so local times differ by a few minutes. Scroll on the Sun to zoom in.</p>
+    </section>
+    <section class="card facts">
+      <h2>This transit</h2>
+      <dl id="tr-facts"></dl>
+    </section>
+    <section class="card list-card">
+      <div class="card-head"><h2>Transits</h2><span id="tr-count" class="sub"></span></div>
+      <ol id="tr-list" class="eclipse-list tr-list"></ol>
     </section>
   </main>
 

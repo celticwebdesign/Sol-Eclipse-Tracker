@@ -189,3 +189,12 @@ body[data-body="earth"] .planet-only { display: none !important; }
 
 .moonview-card { grid-area: moonview; }
 .moon-view { width: 100%; aspect-ratio: 1 / 0.8; display: block; border-radius: 6px; cursor: zoom-in; }
+
+.transit-grid { grid-template-areas: "overview facts" "overview list"; grid-template-rows: auto 1fr; }
+@media (max-width: 1000px) { .transit-grid { grid-template-columns: minmax(0, 1fr); grid-template-areas: "overview" "facts" "list"; } }
+.tr-sun { width: 100%; aspect-ratio: 4 / 3; display: block; border-radius: 6px; cursor: zoom-in; }
+.tr-list li small { display: block; color: var(--muted); font-size: 11px; }
+.tr-list li.next { background: #1a1f10; }
+.tr-list .ico { font-size: 16px; text-align: center; }
+body:not([data-body="transits"]) .transit-only { display: none !important; }
+body[data-body="transits"] #planet-page { display: none !important; }

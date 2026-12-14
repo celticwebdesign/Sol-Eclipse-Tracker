@@ -6,6 +6,7 @@ import { FAMOUS_ECLIPSES } from './famous.js';
 import { LocationCard, loadLocation } from './locationui.js';
 import { PathsMap } from './pathsmap.js';
 import { MoonView } from './moonview.js';
+import { TransitPage } from './transitpage.js';
 import { Overview } from './overview.js';
 import { ShadowPanel, fmtKm } from './panels.js';
 import { MissChart } from './chart.js';
@@ -32,7 +33,7 @@ const sim = {
 };
 
 // ---------- Which eclipses to show: 'both' | 'solar' | 'lunar' ----------
-const BODIES = ['earth', 'mars', 'jupiter', 'saturn', 'pluto'];
+const BODIES = ['earth', 'mars', 'jupiter', 'saturn', 'pluto', 'transits'];
 let body = BODIES.includes(params.get('body')) ? params.get('body') : 'earth';
 const MODES = ['both', 'solar', 'lunar'];
 let mode = MODES.includes(params.get('show')) ? params.get('show') : 'both';
@@ -140,6 +141,10 @@ tabs.forEach((t, i) => {
 
 // ---------- Worlds (Earth & Moon, Mars, Jupiter, …) ----------
 const planetPage = new PlanetPage($('planet-page'));
+const transitPage = new TransitPage();
+transitPage.onWatch = (t) => jumpToWindow(t.start, t.end);
+/** The page object for the current non-Earth tab (same interface). */
+const page = () => (body === 'transits' ? transitPage : planetPage);
 planetPage.onSeek = (ms) => seek(ms);
 planetPage.onWatch = (e) => jumpToWindow(e.start, e.end);
 const bodyTabs = [...document.querySelectorAll('.bodies [role="tab"]')];
@@ -153,10 +158,10 @@ function setBody(b, focus = false) {
     if (on && focus) t.focus();
   }
   if (b !== 'earth') {
-    planetPage.show(b, sim.ms);
+    page().show(b, sim.ms);
     if (sim.speed > 3600 * 6) setSpeed(3600);
   }
-  document.title = b === 'earth' ? 'Sol Eclipse Tracker – 3D solar & lunar eclipse simulator' : `${b[0].toUpperCase() + b.slice(1)} – Sol Eclipse Tracker`;
+  document.title = b === 'earth' ? 'Sol Eclipse Tracker – 3D solar & lunar eclipse simulator' : b === 'transits' ? 'Transits of Mercury and Venus – Sol Eclipse Tracker' : `${b[0].toUpperCase() + b.slice(1)} – Sol Eclipse Tracker`;
   const url = new URL(location.href);
   if (b === 'earth') url.searchParams.delete('body'); else url.searchParams.set('body', b);
   history.replaceState(null, '', url);
@@ -204,12 +209,12 @@ $('btn-reverse').addEventListener('click', () => { sim.dir = -1; setPlaying(true
 $('speed').addEventListener('change', (e) => { sim.speed = Number(e.target.value); });
 $('btn-now').addEventListener('click', () => { sim.ms = Date.now(); sim.dir = 1; setSpeed(1); setPlaying(true); updateWhenInput(true); });
 $('btn-next').addEventListener('click', () => {
-  if (body !== 'earth') { const e = planetPage.nextEvent(sim.ms, 1); if (e) jumpToWindow(e.start, e.end); return; }
+  if (body !== 'earth') { const e = page().nextEvent(sim.ms, 1); if (e) jumpToWindow(e.start, e.end); return; }
   const e = shown[nextEclipseIndex(sim.ms + 6 * HOUR)];
   if (e) jumpTo(e);
 });
 $('btn-prev').addEventListener('click', () => {
-  if (body !== 'earth') { const e = planetPage.nextEvent(sim.ms - 60 * 60e3, -1); if (e) jumpToWindow(e.start, e.end); return; }
+  if (body !== 'earth') { const e = page().nextEvent(sim.ms - 60 * 60e3, -1); if (e) jumpToWindow(e.start, e.end); return; }
   const e = shown[nextEclipseIndex(sim.ms - 6 * HOUR) - 1];
   if (e) jumpTo(e);
 });
@@ -448,7 +453,7 @@ function advance(realDtMs) {
     if (body === 'earth') {
       const i = nextEclipseIndex(sim.ms);
       near = [shown[i - 1], shown[i]].filter(Boolean).map(windowOf);
-    } else near = planetPage.windowsNear(sim.ms);
+    } else near = page().windowsNear(sim.ms);
     const inside = near.find(([a, b]) => sim.ms >= a && sim.ms <= b);
     if (inside) {
       step = slowSpeed * sim.dir * realDtMs;
@@ -475,11 +480,11 @@ function loop(now) {
   $('local').textContent = yearOf(sim.ms) > 1900 ? `Your time: ${new Date(sim.ms).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' })}` : accuracyNote(sim.ms);
   updateWhenInput();
   if (body !== 'earth') {
-    planetPage.frame(sim.ms, frame);
-    const text = planetPage.bannerText(sim.ms);
+    page().frame(sim.ms, frame);
+    const text = page().bannerText(sim.ms);
     const b = $('banner');
     b.hidden = !text;
-    if (text) { b.className = 'banner planet'; b.textContent = `Now at ${body[0].toUpperCase() + body.slice(1)}: ${text}`; }
+    if (text) { b.className = 'banner planet'; b.textContent = body === 'transits' ? `Now: ${text}` : `Now at ${body[0].toUpperCase() + body.slice(1)}: ${text}`; }
     frame++;
     return;
   }
