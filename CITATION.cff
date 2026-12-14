@@ -6,7 +6,7 @@ type: software
 authors:
   - family-names: "Stevens"
     given-names: "Darren"
-version: 0.1.0
+version: 0.2.0
 date-released: "2026-12-14"
 license: MIT
 repository-code: "https://github.com/celticwebdesign/Sol-Eclipse-Tracker"
