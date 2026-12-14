@@ -11,7 +11,8 @@
     "check:satellites": "node scripts/check-satellites.mjs",
     "build:catalogue": "node scripts/build-catalogue.mjs",
     "check:catalogue": "node scripts/check-catalogue.mjs",
-    "check:moons": "node scripts/check-moons.mjs"
+    "check:moons": "node scripts/check-moons.mjs",
+    "check:preview": "node scripts/check-preview.mjs"
   },
   "dependencies": {
     "astronomy-engine": "^2.1.19",
