@@ -1,5 +1,8 @@
 import { getState, phaseName } from './model.js';
-import { eclipsesBetween, buildCatalogueAsync } from './eclipses.js';
+import { eclipsesBetween } from './eclipses.js';
+import { loadCatalogue } from './catalogue.js';
+import { formatDate, toIsoLike, parseIsoLike, yearOf } from './dates.js';
+import { FAMOUS_ECLIPSES } from './famous.js';
 import { Overview } from './overview.js';
 import { ShadowPanel, fmtKm } from './panels.js';
 import { MissChart } from './chart.js';
@@ -13,12 +16,11 @@ const $ = (id) => document.getElementById(id);
 const DAY = 86400e3;
 const HOUR = 3600e3;
 const SLOW_SPEED = 1800; // sim seconds per real second inside an eclipse window
-const CATALOGUE_FROM = 1950;
-const CATALOGUE_TO = 2101;
 
 // ---------- Time ----------
 const params = new URLSearchParams(location.search);
-const startParam = params.get('t') ? Date.parse(params.get('t')) : NaN;
+// ?t= is read in the calendar the page shows: Julian before 15 Oct 1582, Gregorian after.
+const startParam = params.get('t') ? parseIsoLike(params.get('t')) : NaN;
 const sim = {
   ms: Number.isFinite(startParam) ? startParam : Date.now(),
   playing: !Number.isFinite(startParam),
@@ -52,16 +54,22 @@ function refilter() {
   shown = mode === 'both' ? catalogue : catalogue.filter((e) => e.type === mode);
   listDirty = true;
 }
-const nowYear = new Date(sim.ms).getUTCFullYear();
-setCatalogue(eclipsesBetween(new Date(Date.UTC(nowYear - 1, 0, 1)), new Date(Date.UTC(nowYear + 4, 0, 1))));
-$('cat-status').textContent = 'loading 1950–2100…';
-buildCatalogueAsync(CATALOGUE_FROM, CATALOGUE_TO, (partial) => setCatalogue([...catalogue, ...partial]))
-  .then(() => { catalogueDone = true; updateCatStatus(); });
+// A few years around the start time straight away (computed), then the full prebuilt list
+// (every eclipse from 2000 BC to AD 3000, with Saros numbers) once it has downloaded.
+const startYear = yearOf(sim.ms);
+if (startYear > 1700 && startYear < 2300) {
+  const t0 = sim.ms - 400 * DAY, t1 = sim.ms + 4 * 365 * DAY;
+  setCatalogue(eclipsesBetween(new Date(t0), new Date(t1)));
+}
+$('cat-status').textContent = 'loading 2000 BC – AD 3000…';
 let catalogueDone = false;
+loadCatalogue()
+  .then((list) => { setCatalogue(list); catalogueDone = true; updateCatStatus(); })
+  .catch((err) => { console.error(err); $('cat-status').textContent = 'full list unavailable'; });
 function updateCatStatus() {
   if (!catalogueDone) return;
   const what = mode === 'both' ? 'eclipses' : `${mode} eclipses`;
-  $('cat-status').textContent = `${shown.length} ${what}, 1950–2100`;
+  $('cat-status').textContent = `${shown.length.toLocaleString('en-GB')} ${what}, 2000 BC – AD 3000`;
 }
 
 /** Time window during which an eclipse is "in progress" somewhere. */
@@ -200,11 +208,12 @@ $('btn-prev').addEventListener('click', () => {
   if (e) jumpTo(e);
 });
 $('when').addEventListener('change', (e) => {
-  const ms = Date.parse(e.target.value + 'Z');
+  const ms = parseIsoLike(e.target.value);
+  e.target.classList.toggle('bad', !Number.isFinite(ms));
   if (Number.isFinite(ms)) { sim.ms = ms; setPlaying(false); }
 });
 $('btn-link').addEventListener('click', async () => {
-  const url = `${location.origin}${location.pathname}?t=${new Date(sim.ms).toISOString().slice(0, 16)}Z${body === 'earth' ? (mode === 'both' ? '' : `&show=${mode}`) : `&body=${body}`}`;
+  const url = `${location.origin}${location.pathname}?t=${toIsoLike(sim.ms)}${body === 'earth' ? (mode === 'both' ? '' : `&show=${mode}`) : `&body=${body}`}`;
   history.replaceState(null, '', url);
   try { await navigator.clipboard.writeText(url); $('btn-link').textContent = 'Copied!'; } catch { $('btn-link').textContent = 'Link in address bar'; }
   setTimeout(() => { $('btn-link').textContent = 'Copy link'; }, 1500);
@@ -223,12 +232,31 @@ function updateWhenInput(force = false) {
   const now = performance.now();
   if (!force && now - lastWhenUpdate < 500) return;
   lastWhenUpdate = now;
-  el.value = new Date(sim.ms).toISOString().slice(0, 16);
+  el.value = toIsoLike(sim.ms).replace('T', ' ').replace('Z', '');
+}
+
+// ---------- Accuracy far from the present ----------
+// The Moon theory and ΔT (Earth's slowing spin) drift for ancient and far-future dates.
+// Offsets measured against NASA's Five Millennium Canon (see scripts/check-catalogue.mjs).
+const ACCURACY = [[-2000, 96, 411], [-500, 32, 145], [1000, 6, 22], [1800, 0.5, 6], [2100, 0.5, 6], [3000, 5, 40]];
+function accuracy(ms) {
+  const y = yearOf(ms);
+  if (y <= ACCURACY[0][0]) return ACCURACY[0];
+  for (let i = 1; i < ACCURACY.length; i++) {
+    const [y1, m1, k1] = ACCURACY[i], [y0, m0, k0] = ACCURACY[i - 1];
+    if (y <= y1) { const f = (y - y0) / (y1 - y0); return [y, m0 + f * (m1 - m0), k0 + f * (k1 - k0)]; }
+  }
+  return ACCURACY[ACCURACY.length - 1];
+}
+function accuracyNote(ms) {
+  const [, min, km] = accuracy(ms);
+  if (min < 2) return '';
+  return `Accuracy at this date: times about ±${min < 60 ? `${Math.round(min)} min` : `${(min / 60).toFixed(1)} h`}, paths about ±${Math.round(km)} km`;
 }
 
 // ---------- Text panels ----------
-const fmtUTC = (d) => d.toISOString().replace('T', ' ').slice(0, 19) + ' UTC';
-const fmtDate = (d) => d.toLocaleString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit', timeZone: 'UTC' });
+const fmtUTC = (d) => formatDate(d.getTime(), { withTime: true });
+const fmtDate = (d) => formatDate(d.getTime(), { withTime: true, marker: false });
 function fmtRel(ms) {
   const a = Math.abs(ms);
   const s = a < HOUR ? `${Math.round(a / 60e3)} min` : a < 2 * DAY ? `${(a / HOUR).toFixed(1)} h` : a < 120 * DAY ? `${Math.round(a / DAY)} days` : `${(a / (365.25 * DAY)).toFixed(1)} years`;
@@ -257,7 +285,7 @@ function renderList() {
       : (e.sdTotalMin ? `totality ${Math.round(e.sdTotalMin * 2)} min` : e.sdPartialMin ? `partial phase ${Math.round(e.sdPartialMin * 2)} min` : 'penumbral only');
     li.innerHTML = `<span class="ico ${solar ? 'solar-ico' : 'lunar-ico'}">${solar ? '☀' : '☾'}</span>
       <span class="what">${KIND_LABEL[e.kind]} ${solar ? 'solar' : 'lunar'} eclipse
-      <small>${fmtDate(e.peak)} UTC · <span data-rel="${e.peak.getTime()}"></span> · ${extra}</small></span>`;
+      <small>${fmtDate(e.peak)} · ${e.saros ? `Saros ${e.saros} · ` : ''}<span data-rel="${e.peak.getTime()}"></span> · ${extra}</small></span>`;
     const b = document.createElement('button');
     b.textContent = 'Watch';
     b.addEventListener('click', () => jumpTo(e));
@@ -276,6 +304,7 @@ function renderFacts(state) {
     ['Moon distance', fmtKm(state.moonDist)],
     ["Moon's orbit tilt", `${state.inclinationDeg.toFixed(2)}°`],
     ['Sun vs node line', `${state.sunNodeAngleDeg.toFixed(1)}° ${season ? '<span class="season">· eclipse season</span>' : '(eclipses need under ~17°)'}`],
+    ...(accuracyNote(sim.ms) ? [['Accuracy', `<span class="season">${accuracyNote(sim.ms).replace('Accuracy at this date: ', '')}</span>`]] : []),
     ['Next eclipse', next ? `${KIND_LABEL[next.kind]} ${next.type} · ${fmtRel(next.peak - sim.ms)}` : '…'],
   ];
   $('facts').innerHTML = rows.map(([k, v]) => `<dt>${k}</dt><dd>${v}</dd>`).join('');
@@ -313,6 +342,58 @@ function updateEclipsePath() {
 }
 $('show-path').addEventListener('change', updateEclipsePath);
 
+// ---------- Saros family ----------
+let sarosKey = '';
+function renderSaros() {
+  const i = nextEclipseIndex(sim.ms - 6 * HOUR);
+  const e = shown[i] || shown[i - 1];
+  if (!e || !e.saros) { $('saros-head').textContent = catalogueDone ? '' : 'loading…'; return; }
+  const key = `${e.type}${e.saros}|${e.peak.getTime()}`;
+  if (key === sarosKey) return;
+  sarosKey = key;
+  const members = catalogue.filter((x) => x.type === e.type && x.saros === e.saros);
+  const first = members[0], last = members[members.length - 1];
+  $('saros-head').textContent = `${e.type === 'solar' ? 'Solar' : 'Lunar'} Saros ${e.saros}`;
+  $('saros-cells').replaceChildren(...members.map((m) => {
+    const b = document.createElement('button');
+    b.className = `k-${m.kind} ${m.type}${m === e ? ' sel' : ''}`;
+    b.title = `${KIND_LABEL[m.kind]} ${m.type} eclipse, ${formatDate(m.peak.getTime())}`;
+    b.setAttribute('aria-label', b.title);
+    b.addEventListener('click', () => jumpTo(m));
+    return b;
+  }));
+  const n = members.indexOf(e) + 1;
+  const trunc = e.sarosTruncated ? ' (the family runs on beyond the years this site covers)' : '';
+  $('saros-text').innerHTML = `The ${e.peak > sim.ms ? 'next' : 'latest'} eclipse here, <b>${formatDate(e.peak.getTime())}</b>, is number <b>${n}</b> of ${members.length} in this family${trunc}: from ${formatDate(first.peak.getTime())} to ${formatDate(last.peak.getTime())}. Click any square to watch that eclipse. Numbers near the ends of a family are approximate.`;
+}
+
+// ---------- Famous eclipses ----------
+function renderFamous() {
+  const ol = $('famous-list');
+  const items = [...FAMOUS_ECLIPSES].sort((a, b) => parseIsoLike(a.peakApprox) - parseIsoLike(b.peakApprox));
+  ol.replaceChildren(...items.map((f) => {
+    const ms = parseIsoLike(f.peakApprox);
+    const li = document.createElement('li');
+    li.innerHTML = `<div class="row"><span class="${f.type === 'solar' ? 'solar-ico' : 'lunar-ico'}">${f.type === 'solar' ? '☀' : '☾'}</span>
+      <b>${f.title}</b></div>
+      <small>${formatDate(ms)} · ${f.kindClaimed} ${f.type} eclipse · ${f.place.name}${f.place.approx ? ' (approximate)' : ''}</small>
+      <details><summary>The story</summary><p>${f.text}</p>${f.caveat ? `<p class="caveat">${f.caveat}</p>` : ''}<p><a href="${f.sourceUrl}" rel="noopener" target="_blank">Source</a></p></details>`;
+    const b = document.createElement('button');
+    b.textContent = 'Watch';
+    b.addEventListener('click', () => {
+      // Use our own calculated eclipse nearest the recorded date (times differ a little in antiquity).
+      const near = catalogue.filter((x) => x.type === f.type && Math.abs(x.peak - ms) < 2 * DAY)
+        .sort((a, b2) => Math.abs(a.peak - ms) - Math.abs(b2.peak - ms))[0];
+      if (body !== 'earth') setBody('earth');
+      if (mode !== 'both' && mode !== f.type) setMode('both');
+      if (near) jumpTo(near); else jumpToWindow(ms - 3 * HOUR, ms + 3 * HOUR);
+    });
+    li.querySelector('.row').appendChild(b);
+    return li;
+  }));
+}
+renderFamous();
+
 // ---------- Main loop ----------
 function advance(realDtMs) {
   if (!sim.playing) return;
@@ -348,7 +429,7 @@ function loop(now) {
   last = now;
   advance(dt);
   $('utc').textContent = fmtUTC(new Date(sim.ms));
-  $('local').textContent = `Your time: ${new Date(sim.ms).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' })}`;
+  $('local').textContent = yearOf(sim.ms) > 1900 ? `Your time: ${new Date(sim.ms).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' })}` : accuracyNote(sim.ms);
   updateWhenInput();
   if (body !== 'earth') {
     planetPage.frame(sim.ms, frame);
@@ -373,6 +454,7 @@ function loop(now) {
   if (frame % 10 === 0) {
     renderFacts(state);
     renderList();
+    renderSaros();
     $('tile-status').textContent = overview.tiles.status ? `Satellite imagery: ${overview.tiles.status === 'loading' ? 'loading…' : overview.tiles.status}` : '';
     document.querySelectorAll('[data-rel]').forEach((el) => { el.textContent = fmtRel(Number(el.dataset.rel) - sim.ms); });
   }

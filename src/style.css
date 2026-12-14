@@ -46,7 +46,8 @@ body:not([data-mode="both"]) .only-both { display: none; }
 .grid { display: grid; gap: 14px; padding: 14px 20px; grid-template-columns: minmax(0, 1fr) 360px; grid-template-areas:
   "overview side"
   "chart facts"
-  "timeline list"; }
+  "timeline list"
+  "saros famous"; }
 .card { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 12px; min-width: 0; }
 .card-head { display: flex; align-items: baseline; gap: 10px; margin-bottom: 8px; flex-wrap: wrap; }
 .sub { color: var(--muted); font-size: 12px; }
@@ -106,7 +107,7 @@ body:not([data-mode="both"]) .only-both { display: none; }
 .foot { padding: 4px 20px 24px; color: var(--muted); font-size: 12px; }
 
 @media (max-width: 1000px) {
-  .grid { grid-template-columns: minmax(0, 1fr); grid-template-areas: "overview" "side" "chart" "facts" "list" "timeline"; }
+  .grid { grid-template-columns: minmax(0, 1fr); grid-template-areas: "overview" "side" "chart" "facts" "list" "timeline" "saros" "famous"; }
   .three { min-height: 420px; }
   .clock { margin-left: 0; text-align: left; }
   .controls { position: static; }
@@ -135,3 +136,21 @@ body[data-body="earth"] .planet-only { display: none !important; }
 .loading[hidden] { display: none; }
 .tile-status { color: #9fd3ff; font-size: 11px; }
 .tile-status:empty { display: none; }
+#when { width: 18ch; font-variant-numeric: tabular-nums; }
+#when.bad { border-color: #ff5a5a; }
+
+.saros-card { grid-area: saros; }
+.famous-card { grid-area: famous; }
+.saros-cells { display: flex; flex-wrap: wrap; gap: 2px; margin: 6px 0; }
+.saros-cells button { width: 14px; height: 18px; padding: 0; border-radius: 2px; border: 1px solid transparent; }
+.saros-cells button.sel { outline: 2px solid #fff; outline-offset: 1px; }
+.saros-cells .k-total { background: #ff6a3d; } .saros-cells .k-annular { background: #ffd166; }
+.saros-cells .k-partial { background: #8a6a4a; } .saros-cells .k-penumbral { background: #3a4a6a; }
+.saros-cells .k-total.lunar { background: #b5432a; } .saros-cells .k-partial.lunar { background: #4f6fa8; }
+.famous-list { list-style: none; margin: 0; padding: 0; max-height: 420px; overflow: auto; }
+.famous-list li { padding: 8px 4px; border-bottom: 1px solid var(--line); font-size: 13px; }
+.famous-list .row { display: flex; gap: 8px; align-items: baseline; }
+.famous-list .row b { flex: 1; }
+.famous-list small { color: var(--muted); display: block; }
+.famous-list details { margin-top: 4px; color: var(--muted); font-size: 12px; }
+.famous-list .caveat { color: #e8c48a; }

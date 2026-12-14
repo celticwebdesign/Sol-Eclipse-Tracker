@@ -17,4 +17,5 @@ jobs:
       - run: npm ci
       - run: npm run check:model
       - run: npm run check:moons
+      - run: npm run check:catalogue
       - run: npm run build

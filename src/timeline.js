@@ -1,3 +1,4 @@
+import { yearOf, fromCalendar, eraYear } from './dates.js';
 // Timeline strip of eclipses. Click or drag to scrub; scroll to zoom.
 import { COLORS } from './overview.js';
 import { setupCanvas } from './panels.js';
@@ -41,20 +42,22 @@ export class Timeline {
 
     // Year ticks.
     g.font = '10px system-ui, sans-serif';
-    const y0 = new Date(this.start).getUTCFullYear();
-    const y1 = new Date(this.start + span).getUTCFullYear();
+    // Calendar of the page (Julian before 1582), so BC years label correctly.
+    const y0 = yearOf(this.start);
+    const y1 = yearOf(this.start + span);
     const every = this.spanYears > 40 ? 10 : this.spanYears > 15 ? 5 : this.spanYears > 4 ? 1 : 0;
+    const MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
     for (let y = y0; y <= y1 + 1; y++) {
       for (let m = 0; m < 12; m++) {
         if (m && every) continue;
         if (every && y % every) continue;
-        const t = Date.UTC(y, m, 1);
+        const t = fromCalendar(y, m + 1, 1);
         const x = X(t);
         if (x < 0 || x > w) continue;
         g.strokeStyle = m ? 'rgba(140,160,200,0.12)' : 'rgba(140,160,200,0.35)';
         g.beginPath(); g.moveTo(x, 0); g.lineTo(x, h); g.stroke();
         g.fillStyle = 'rgba(170,185,215,0.75)';
-        g.fillText(m ? new Date(t).toLocaleString('en-GB', { month: 'short', timeZone: 'UTC' }) : String(y), x + 3, h - 5);
+        g.fillText(m ? MON[m] : eraYear(y), x + 3, h - 5);
       }
     }
 

@@ -83,7 +83,7 @@
       </select>
     </label>
     <label class="when">UTC
-      <input id="when" type="datetime-local" step="60" />
+      <input id="when" type="text" inputmode="numeric" spellcheck="false" placeholder="YYYY-MM-DD HH:MM" title="Date and time (UT). Years BC: -0584 is 585 BC. Julian calendar before 1582-10-15." />
     </label>
     <button id="btn-now">Now</button>
     <button id="btn-prev" title="Previous eclipse">⏮ Prev <span class="earth-only">eclipse</span><span class="planet-only">event</span></button>
@@ -209,6 +209,18 @@
         <span class="sub"><span class="only-both">Solar eclipses above the line, lunar below. Taller marks are deeper eclipses. </span>Drag to scrub, scroll to zoom.</span>
       </div>
       <canvas id="timeline" class="timeline"></canvas>
+    </section>
+
+    <section class="card saros-card">
+      <div class="card-head"><h2>Saros family</h2><span id="saros-head" class="sub"></span></div>
+      <p class="intro">Every 18 years, 11 days and 8 hours (223 lunations) the Sun, Moon and the Moon's node line up almost exactly as before, so eclipses come in families: each one about a third of the way round the world further west, slowly drifting from one pole to the other over 1,000–1,500 years.</p>
+      <div id="saros-cells" class="saros-cells"></div>
+      <p id="saros-text" class="caption"></p>
+    </section>
+
+    <section class="card famous-card">
+      <div class="card-head"><h2>Famous eclipses</h2><span class="sub">Watch them as they happened</span></div>
+      <ol id="famous-list" class="famous-list"></ol>
     </section>
   </main>
 
